@@ -1,10 +1,10 @@
 # Tareas — Spec 001 (Ejemplo Base)
 
-- [ ] **T1. Crear solución .NET 10 por capas y entidades base de Dominio (`EmailOutbox`, `GlobalParameter`).** RF-1, RF-3 (`RN-01`)
-  - Hecho cuando: `dotnet build` compila sin errores y `Domain` tiene cero referencias a EF Core o Web.
-- [ ] **T2. Configurar `ApplicationDbContext`, Identity, Data Protection e índice filtrado en SQL Server.** RF-1, RNF-2 (`RN-01`)
-  - Hecho cuando: migración inicial aplica sobre SQL Server real y test de cifrado de `PayloadJson` pasa en `IntegrationTests`.
-- [ ] **T3. Implementar registro en Razor Pages con antiforgery HTMX, rate limiting y encolado en `EmailOutbox`.** RF-1, RF-2, RNF-1, RNF-3 (`RN-01`)
-  - Hecho cuando: registro válido crea usuario + outbox en una transacción y correo duplicado devuelve error en español.
-- [ ] **T4. Implementar `OutboxWorker` con `TimeProvider`, backoff exponencial y pruebas xUnit.** RF-3 (`CA-01`)
-  - Hecho cuando: `dotnet test` pasa tests unitarios con `FakeTimeProvider` e integración en SQL Server real (`CA-01`).
+- [ ] **T1. Crear estructura base por capas/módulos y entidades de Dominio (`OutboxMessage`, `GlobalParameter`).** RF-1, RF-3 (`RN-01`)
+  - Hecho cuando: el proyecto compila/pasa type-check sin errores y la capa de dominio no tiene dependencias externas de BD o web.
+- [ ] **T2. Configurar persistencia, identidad, cifrado en reposo e índice filtrado de `OutboxMessage`.** RF-1, RNF-2 (`RN-01`)
+  - Hecho cuando: la migración/esquema inicial aplica sobre el motor real y la prueba de cifrado de `payload` pasa en integración.
+- [ ] **T3. Implementar flujo de registro con validación, rate limiting, seguridad web/API y encolado en `OutboxMessage`.** RF-1, RF-2, RNF-1, RNF-3 (`RN-01`)
+  - Hecho cuando: registro válido crea usuario + outbox en una transacción y correo duplicado devuelve error controlado.
+- [ ] **T4. Implementar `OutboxWorker` con reloj inyectable, backoff exponencial y pruebas automatizadas.** RF-3 (`CA-01`)
+  - Hecho cuando: build, linter y pruebas unitarias + integración en verde (`CA-01`).

@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "ejemplo-local-stdio": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-postgres",
+        "postgresql://localhost:5432/mi_bd"
+      ],
+      "env": {
+        "EXAMPLE_ENV": "development"
+      }
+    },
+    "ejemplo-remoto-http": {
+      "url": "https://mcp.ejemplo.com/mcp"
+    }
+  }
+}

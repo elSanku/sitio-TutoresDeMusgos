@@ -1,0 +1,6 @@
+{
+  "name": "project-mcp",
+  "version": "1.0.0",
+  "description": "Plugin local del proyecto para exponer servidores MCP propios del repositorio.",
+  "disabled": true
+}

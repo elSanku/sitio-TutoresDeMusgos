@@ -1,6 +1,6 @@
 ---
 name: sdd-validate
-description: Valida una spec completa RF por RF contra el código .NET 10, compilación, pruebas xUnit y criterios de aceptación. Uso - /sdd-validate NNN-nombre.
+description: Valida una spec completa RF por RF contra el código real, compilación/lint, suite de pruebas y criterios de aceptación. Uso - /sdd-validate NNN-nombre.
 ---
 
 # Skill: Validación de Spec SDD (/sdd-validate)
@@ -20,15 +20,13 @@ Usa este procedimiento para auditar y validar una spec completa una vez que toda
 Recorre `specs/<NNN-nombre>/spec.md` y verifica cada requisito funcional y no funcional:
 
 1. **Evidencia en Código y Trazabilidad**:
-   - Indica qué archivos en `Domain/`, `Application/`, `Infrastructure/`, `Web/` y `Tests/` cubren el requisito, verificando marcas `//INI SPEC-XXX` y `//FIN SPEC-XXX` y tests nombrados por `RN-xx` / `TR-xx`.
-2. **Verificación de Compilación y Pruebas**:
-   - Ejecuta `dotnet build` para comprobar compilación limpia sin errores.
-   - Ejecuta `dotnet test` (unitarias con `FakeTimeProvider` e integración contra SQL Server real) y reporta su resultado.
+   - Indica qué archivos de código y pruebas cubren el requisito, verificando las marcas `INI SPEC-XXX` / `FIN SPEC-XXX` y pruebas nombradas/etiquetadas por `RN-xx` / `TR-xx` / `CA-xx`.
+2. **Verificación de Build, Lint y Pruebas**:
+   - Ejecuta los comandos de compilación/type-check, linter y suite de pruebas definidos en `AGENTS.md` y reporta su resultado real.
 3. **Invariantes Técnicos y de Constitución**:
-   - Cero llamadas directas a `DateTime.UtcNow` / `DateTime.Now` (uso exclusivo de `TimeProvider`).
-   - Enums con `HasConversion<string>()`, `CreateExecutionStrategy()` en transacciones manuales, orden fijo de locks y `rowsAffected == 1`.
-   - Antiforgery en HTMX, Anti-IDOR, sanitización XSS, cifrado en reposo de campos sensibles y redacción de PII en logs.
-   - Textos 100% en español, accesibilidad WCAG AA y diseño responsive con Tailwind CSS.
+   - Cumplimiento de separación de capas/módulos, reloj/zona horaria, atomicidad y concurrencia definidos en `AGENTS.md` y `docs/constitution.md`.
+   - Seguridad y privacidad: autorización (Anti-IDOR), CSRF/XSS (si hay web), protección de datos sensibles en reposo y redacción de PII en logs (alineado con `docs/legal/`).
+   - Idioma y calidad visual (si hay UI): textos en el idioma definido, accesibilidad WCAG AA y diseño responsive.
 
 ---
 
@@ -43,9 +41,9 @@ Emite un veredicto estructurado:
 
 | Requisito / Regla | Estado | Evidencia / Test | Observación |
 | :--- | :---: | :--- | :--- |
-| **RF-1 (`RN-01`)** | ✅ Cumplido | `Domain/Entities/...` | Regla verificada con test xUnit |
-| **RF-2 (`TR-01`)** | ⚠️ Parcial | `Infrastructure/...` | Falta test de caso límite DST |
+| **RF-1 (`RN-01`)** | ✅ Cumplido | `src/...` / `tests/...` | Regla verificada con test automatizado |
+| **RF-2 (`TR-01`)** | ⚠️ Parcial | `src/...` | Falta test de caso límite o concurrencia |
 
 **Veredicto Final**:
-- ¿La spec cumple su Definition of Done para pasar a `Estado: implementada` y generar el informe técnico en `docs/` (`.md` y `.html`)?
+- ¿La spec cumple su Definition of Done para pasar a `Estado: implementada` y generar el informe técnico en `docs/` (`.md` y `.html` usando `docs/templates/`)?
 - Si faltan puntos, entrega la lista exacta de pendientes antes del cierre.

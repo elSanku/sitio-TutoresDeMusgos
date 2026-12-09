@@ -1,6 +1,6 @@
 ---
 name: sdd-plan
-description: Diseña y genera el plan técnico (.NET 10, arquitectura por capas, EF Core, Razor Pages + HTMX y pruebas xUnit) en specs/NNN-nombre/plan.md.
+description: Diseña y genera el plan técnico en specs/NNN-nombre/plan.md respetando la arquitectura, stack y pruebas definidas en AGENTS.md y docs/constitution.md.
 ---
 
 # Skill: SDD-Plan
@@ -8,14 +8,14 @@ description: Diseña y genera el plan técnico (.NET 10, arquitectura por capas,
 Define el diseño técnico detallado de una especificación respetando `docs/constitution.md`, `AGENTS.md` y `docs/especificacion_tecnica_ia.md`:
 
 ## Estructura del Plan Técnico
-1. **Arquitectura por Capas (.NET 10)**:
-   - `Domain/`: Entidades, enums cerrados, invariantes puros, cálculos y validadores (sin EF Core ni Web).
-   - `Application/`: Casos de uso con `TimeProvider` inyectado, contratos (`IEmailSender`, `ISensitiveDataProtector`, etc.) y validaciones.
-   - `Infrastructure/`: `ApplicationDbContext` (EF Core / SQL Server con `.HasConversion<string>().HasMaxLength(40)`, cifrado Data Protection con claves persistidas, `CreateExecutionStrategy()`), consultas con `UPDLOCK, ROWLOCK` en orden fijo, auditoría, `EmailOutbox` y workers idempotentes.
-   - `Web/`: Rutas Razor Pages y Page Handlers HTMX (`_Partial.cshtml`), antiforgery global (`htmx:configRequest`), rate limiting, filtros Anti-IDOR y Tailwind CSS.
-2. **Modelo de Datos, Zona Horaria, Concurrencia y Seguridad**:
-   - Tablas e índices únicos filtrados afectados; manejo determinista de DST; transiciones atómicas verificando `rowsAffected == 1`; cifrado en reposo y redacción de PII en logs.
+1. **Arquitectura por Capas o Módulos (según `AGENTS.md`)**:
+   - Detallar los componentes/archivos nuevos o modificados respetando los límites de dependencias entre núcleo de dominio, casos de uso, infraestructura/persistencia y capa de exposición (Web/API/CLI).
+   - Aplicar **Ponytail** (mínima complejidad necesaria, sin abstracciones especulativas).
+2. **Modelo de Datos, Tiempo, Concurrencia y Seguridad**:
+   - Cambios de esquema, migraciones, índices o contratos de datos afectados.
+   - Estrategia de reloj/zona horaria, atomicidad en transiciones de estado, bloqueos/concurrencia e idempotencia en jobs/workers.
+   - Autenticación, autorización (Anti-IDOR), protección CSRF/XSS (si hay UI web), rate limiting, cifrado de campos sensibles y redacción de PII en logs.
 3. **Trazabilidad de Decisiones**:
-   - Decisiones justificadas con su alternativa descartada y matriz de trazabilidad `RF-x` → `RN-xx` / `TR-xx` / `CA-xx`.
+   - Decisiones técnicas justificadas con su alternativa descartada y matriz de trazabilidad `RF-x` → `RN-xx` / `TR-xx` / `CA-xx`.
 4. **Estrategia de Verificación y Pruebas**:
-   - `UnitTests` (xUnit + `FakeTimeProvider`) y `IntegrationTests` contra **SQL Server real** (LocalDB o Testcontainers; nunca `InMemory` ni `SQLite` para concurrencia o índices filtrados), nombrando cada test con el ID `RN-xx` / `TR-xx` / `CA-xx`.
+   - Pruebas unitarias (con reloj/dependencias externas controladas) y pruebas de integración reales sobre el motor de base de datos/servicios definidos en `AGENTS.md`, nombrando o etiquetando cada prueba con el ID `RN-xx` / `TR-xx` / `CA-xx`.

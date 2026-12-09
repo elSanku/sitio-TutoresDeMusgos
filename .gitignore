@@ -1,29 +1,59 @@
-# .NET / Visual Studio / Rider / VS Code
-bin/
-obj/
+# Sistema operativo e IDEs
+.DS_Store
+Thumbs.db
 .vs/
 .vscode/
 .idea/
-*.user
-*.suo
-*.userosscache
-*.sln.docstates
-TestResults/
-*.binlog
-coverage/
+*.swp
 
-# Configuracion local y secretos (nunca versionar)
-appsettings.Development.json
-appsettings.*.local.json
-*.pfx
-*.key
+# Variables de entorno y secretos locales (nunca versionar)
 .env
 .env.*
+!.env.example
+*.local.json
+*.pfx
+*.key
+*.pem
 
-# Node / Tailwind build artifacts (si aplica)
-node_modules/
-
-# Logs y temporales
+# Logs, cobertura y temporales
 logs/
 *.log
 *.tmp
+coverage/
+
+# ==========================================================
+# Descomentar según el stack del proyecto
+# ==========================================================
+
+# --- Node / TypeScript / Frontend ---
+# node_modules/
+# dist/
+# build/
+# .next/
+# .nuxt/
+# .turbo/
+
+# --- Python ---
+# __pycache__/
+# *.py[cod]
+# .venv/
+# venv/
+# .pytest_cache/
+# .mypy_cache/
+# .ruff_cache/
+
+# --- .NET / C# ---
+# bin/
+# obj/
+# *.user
+# *.suo
+# *.userosscache
+# *.sln.docstates
+# TestResults/
+# *.binlog
+# appsettings.Development.json
+# appsettings.*.local.json
+
+# --- Go / Rust ---
+# target/
+# vendor/

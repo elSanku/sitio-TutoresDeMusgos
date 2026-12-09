@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informe Técnico — SPEC-XXX</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #1e40af;
+      --accent-soft: #eff6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    main {
+      max-width: 880px;
+      margin: 2rem auto;
+      padding: 2rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-radius: 4px;
+    }
+    h1 { margin: 0.5rem 0 0.25rem; font-size: 1.75rem; }
+    h2 { margin-top: 2rem; font-size: 1.25rem; color: var(--accent); }
+    p, li { color: var(--text); }
+    .meta { color: var(--muted); font-size: 0.95rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+      font-size: 0.95rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    th { background: var(--bg); font-weight: 600; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--bg);
+      padding: 0.15rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+    @media (max-width: 640px) {
+      main { margin: 0; border-radius: 0; padding: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="badge">SPEC-XXX · Informe Técnico</span>
+      <h1>&lt;Nombre de la Spec&gt;</h1>
+      <p class="meta">
+        Spec: <code>specs/NNN-nombre/spec.md</code> · Reglas cubiertas: <code>RN-xx</code>, <code>TR-xx</code>, <code>CA-xx</code>
+      </p>
+    </header>
+
+    <section>
+      <h2>1. Resumen Ejecutivo</h2>
+      <p>Describe de forma clara para un desarrollador junior qué resuelve esta entrega y cómo encaja en el sistema.</p>
+    </section>
+
+    <section>
+      <h2>2. Mapa de Componentes</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Capa / Módulo</th>
+            <th>Archivo</th>
+            <th>Responsabilidad</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Dominio</td>
+            <td><code>src/...</code></td>
+            <td>Entidades, invariantes puros y reglas de negocio</td>
+          </tr>
+          <tr>
+            <td>Aplicación</td>
+            <td><code>src/...</code></td>
+            <td>Casos de uso y orquestación</td>
+          </tr>
+          <tr>
+            <td>Infraestructura</td>
+            <td><code>src/...</code></td>
+            <td>Persistencia, transacciones e integraciones</td>
+          </tr>
+          <tr>
+            <td>Presentación / API</td>
+            <td><code>src/...</code></td>
+            <td>Rutas, endpoints o interfaz</td>
+          </tr>
+          <tr>
+            <td>Pruebas</td>
+            <td><code>tests/...</code></td>
+            <td>Cobertura unitaria y de integración</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>3. Decisiones Técnicas Clave</h2>
+      <ul>
+        <li><strong>Decisión 1:</strong> Qué se eligió, qué alternativa se descartó y por qué protege la estabilidad o seguridad del sistema.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>4. Seguridad, Privacidad y Casos Borde</h2>
+      <ul>
+        <li><strong>Autorización (Anti-IDOR):</strong> Cómo se valida la propiedad/rol antes de operar sobre un recurso.</li>
+        <li><strong>Datos sensibles y PII:</strong> Qué se cifra y cómo se enmascaran datos en logs.</li>
+        <li><strong>Tiempo / Concurrencia:</strong> Manejo determinista de UTC/DST y atomicidad ante peticiones simultáneas.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>5. Cómo Verificar Esta Entrega</h2>
+      <ol>
+        <li>Ejecutar build/lint: <code>&lt;comando_build_lint&gt;</code></li>
+        <li>Ejecutar pruebas: <code>&lt;comando_test&gt;</code></li>
+        <li>Validación manual del flujo principal paso a paso.</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>
