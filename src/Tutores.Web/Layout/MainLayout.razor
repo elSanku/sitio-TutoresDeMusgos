@@ -1,0 +1,49 @@
+﻿<!-- INI SPEC-001 -->
+@inherits LayoutComponentBase
+
+<div class="app-shell">
+    <a class="skip-link" href="#contenido-principal">Ir al contenido principal</a>
+
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand-link" href="/">@Config.BrandName</a>
+
+            <nav class="site-nav" aria-label="Navegación principal">
+                <ul class="nav-list">
+                    <li>
+                        <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">Inicio</NavLink>
+                    </li>
+                    <li>
+                        <NavLink class="nav-link" href="/productos">Productos</NavLink>
+                    </li>
+                    <li>
+                        <NavLink class="nav-link" href="/contacto">Contacto</NavLink>
+                    </li>
+                </ul>
+            </nav>
+
+            <a class="btn-quote" href="/productos">Cotizar (0)</a>
+        </div>
+    </header>
+
+    <main id="contenido-principal" class="site-main" tabindex="-1">
+        <div class="container">
+            @Body
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <p class="footer-meta">@Config.BrandName · Tutores de musgo Sphagnum en Santiago, Chile</p>
+            <div class="footer-links">
+                <a class="footer-link" href="/productos">Productos</a>
+                <a class="footer-link" href="/contacto">Contacto</a>
+            </div>
+        </div>
+    </footer>
+</div>
+
+@code {
+    private static readonly SiteConfig Config = new();
+}
+<!-- FIN SPEC-001 -->

@@ -1,0 +1,10 @@
+# INI SPEC-001
+[build]
+  command = "dotnet publish src/Tutores.Web/Tutores.Web.csproj -c Release -o dist"
+  publish = "dist/wwwroot"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+# FIN SPEC-001

@@ -1,18 +1,14 @@
 {
   "mcpServers": {
-    "ejemplo-local-stdio": {
+    "netlify": {
       "command": "npx",
       "args": [
         "-y",
-        "@modelcontextprotocol/server-postgres",
-        "postgresql://localhost:5432/mi_bd"
-      ],
-      "env": {
-        "EXAMPLE_ENV": "development"
-      }
+        "@netlify/mcp"
+      ]
     },
-    "ejemplo-remoto-http": {
-      "url": "https://mcp.ejemplo.com/mcp"
+    "microsoft-learn": {
+      "url": "https://learn.microsoft.com/api/mcp"
     }
   }
 }

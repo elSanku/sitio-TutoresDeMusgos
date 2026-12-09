@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informe Técnico — SPEC-001: Fundación, Dominio y Catálogo Base</title>
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --surface: #fcfbf7;
+      --surface-alt: #eae3d5;
+      --text: #182a1e;
+      --muted: #4a584d;
+      --border: #d3cbb8;
+      --accent: #b85d3b;
+      --forest: #112217;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    main {
+      max-width: 920px;
+      margin: 2rem auto;
+      padding: 2.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    header {
+      background: var(--forest);
+      color: #f4efe6;
+      padding: 1.75rem;
+      border-radius: 8px;
+      margin-bottom: 2rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.7rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+    h1 { margin: 0.65rem 0 0.35rem; font-size: 1.75rem; line-height: 1.2; }
+    h2 {
+      margin-top: 2rem;
+      font-size: 1.25rem;
+      color: var(--text);
+      border-bottom: 2px solid var(--surface-alt);
+      padding-bottom: 0.35rem;
+    }
+    p, li { color: var(--text); }
+    .meta { color: #d3cbb8; font-size: 0.92rem; margin: 0; }
+    .meta code { background: rgba(255,255,255,0.12); color: #ffffff; }
+    .tip {
+      background: var(--surface-alt);
+      border-left: 4px solid var(--accent);
+      padding: 0.85rem 1rem;
+      border-radius: 0 6px 6px 0;
+      margin: 1rem 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+      font-size: 0.94rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.7rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: var(--surface-alt); font-weight: 600; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--surface-alt);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-size: 0.88em;
+    }
+    pre {
+      background: var(--forest);
+      color: #f4efe6;
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.9rem;
+    }
+    @media (max-width: 640px) {
+      main { margin: 0; border-radius: 0; padding: 1.25rem; border: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="badge">SPEC-001 · Informe Técnico Didáctico</span>
+      <h1>Fundación .NET 10, Dominio y Catálogo Base</h1>
+      <p class="meta">
+        Spec: <code>specs/001-fundacion-y-dominio/spec.md</code> · Reglas cubiertas:
+        <code>RN-01</code>, <code>RN-02</code>, <code>RN-03</code>, <code>RN-04</code>, <code>TR-01</code>, <code>TR-02</code>, <code>CA-01</code>–<code>CA-03</code>, <code>CL-01</code>–<code>CL-03</code>
+      </p>
+    </header>
+
+    <section>
+      <h2>1. Qué se construyó y por qué importa</h2>
+      <p>
+        Antes de diseñar pantallas complejas o formularios, esta primera fase construye el <strong>corazón del negocio en C# puro</strong> (<code>Tutores.Domain</code>) y la estructura base de la aplicación web en <strong>Blazor WebAssembly Standalone (.NET 10)</strong> (<code>Tutores.Web</code>).
+      </p>
+      <div class="tip">
+        <strong>Para entenderlo fácil (Junior / Semi Senior):</strong> Imagina que <code>Tutores.Domain</code> es la calculadora y el reglamento del negocio: sabe cuánto cuestan los tutores, cómo sumar el carrito sin errores y cómo armar el mensaje de WhatsApp. No sabe nada de HTML ni de botones. Gracias a eso, hoy probamos 48 escenarios en milisegundos con <code>xUnit</code> y en la Versión 2.0 podremos conectar una API ASP.NET Core + Dapper + SQL Server reutilizando exactamente las mismas reglas.
+      </div>
+    </section>
+
+    <section>
+      <h2>2. Mapa de Capas y Archivos</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Capa / Módulo</th>
+            <th>Archivo(s)</th>
+            <th>Qué hace</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Solución y Despliegue</strong></td>
+            <td><code>TutoresMusgo.sln</code><br><code>netlify.toml</code><br><code>.gitignore</code></td>
+            <td>Agrupa los 3 proyectos .NET 10, configura el comando <code>dotnet publish</code> para Netlify con redirección SPA (<code>/* -&gt; /index.html</code>) e ignora <code>bin/</code>, <code>obj/</code> y <code>dist/</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Dominio · Configuración</strong></td>
+            <td><code>src/Tutores.Domain/Configuration/SiteConfig.cs</code></td>
+            <td>Centraliza marca (<code>Musgo Vivo</code>), WhatsApp (<code>56900000000</code>), Instagram y <code>SiteBaseUrl</code> (para cambiar en un solo lugar cuando conectes un dominio <code>.cl</code>).</td>
+          </tr>
+          <tr>
+            <td><strong>Dominio · Catálogo</strong></td>
+            <td><code>src/Tutores.Domain/Entities/Product.cs</code></td>
+            <td>Define <code>Product</code>, <code>ProductCategory</code> (<code>tutor</code> / <code>pack</code>) y <code>CatalogValidator</code> (exige <code>Id</code>/<code>Slug</code> únicos, dimensiones y precio CLP <code>&gt; 0</code>, y texto <code>Alt</code> accesible).</td>
+          </tr>
+          <tr>
+            <td><strong>Dominio · Dinero</strong></td>
+            <td><code>src/Tutores.Domain/Formatting/ClpFormatter.cs</code></td>
+            <td>Formatea montos enteros a pesos chilenos (<code>$0</code>, <code>$8.990</code>, <code>$1.234.567</code>) con un formato fijo independiente del idioma del navegador.</td>
+          </tr>
+          <tr>
+            <td><strong>Dominio · Carrito</strong></td>
+            <td><code>src/Tutores.Domain/Entities/Cart.cs</code></td>
+            <td>Controla agregar (acumulando hasta un tope de <code>99</code>), bajar de <code>1</code> (elimina el ítem), vaciar, limpiar datos corruptos (<code>Sanitize</code>) y calcular el total CLP con aritmética <code>checked</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Dominio · WhatsApp</strong></td>
+            <td><code>src/Tutores.Domain/Checkout/CheckoutForm.cs</code><br><code>WhatsAppQuoteBuilder.cs</code></td>
+            <td>Valida <code>Nombre</code>, <code>Comuna</code> y <code>Teléfono</code> (<code>&gt;= 8</code> dígitos), arma el resumen con subtotales por producto y genera la URL segura <code>https://wa.me/...</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Presentación (Web)</strong></td>
+            <td><code>src/Tutores.Web/wwwroot/data/products.json</code><br><code>index.html</code>, <code>css/app.css</code><br><code>Layout/MainLayout.razor</code><br><code>Pages/*.razor</code></td>
+            <td>Catálogo inicial (50, 70, 100 cm y packs), tokens de color y tipografía de <code>DESIGN.md</code>, barra superior separada (<code>Inicio</code>, <code>Productos</code>, <code>Contacto</code>, <code>Cotizar (0)</code>) y rutas navegables sin 404.</td>
+          </tr>
+          <tr>
+            <td><strong>Pruebas (xUnit)</strong></td>
+            <td><code>tests/Tutores.Domain.Tests/*.cs</code></td>
+            <td>48 pruebas unitarias deterministas: <code>CatalogValidatorTests</code>, <code>ClpFormatterTests</code>, <code>CartTests</code> y <code>WhatsAppQuoteBuilderTests</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>3. Decisiones Técnicas Clave (El "Por Qué")</h2>
+      <ul>
+        <li><strong>Dominio puro sin dependencias de Blazor:</strong> Si una regla de negocio dependiera de <code>IJSRuntime</code> o de un componente <code>.razor</code>, sería mucho más difícil de testear y no serviría en un futuro backend API.</li>
+        <li><strong>Formato CLP sin depender de la cultura del sistema:</strong> Usar <code>ToString("C")</code> sin cuidado falla si el visitante tiene su teléfono en inglés. <code>ClpFormatter</code> fija <code>NumberGroupSeparator = "."</code> y <code>0</code> decimales siempre.</li>
+        <li><strong>Plantilla Blazor vacía (sin Bootstrap):</strong> Evita cargar estilos genéricos pesados y permite aplicar <code>DESIGN.md</code> (paleta selva <code>#112217</code>, lino <code>#F6F3EC</code> y terracota <code>#B85D3B</code>) desde cero.</li>
+        <li><strong>Conservar el carrito al abrir WhatsApp:</strong> En V1 el cliente puede abrir WhatsApp, arrepentirse y volver al sitio; mantener los ítems evita que tenga que volver a armar su pedido.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>4. Seguridad, Privacidad y Casos Borde</h2>
+      <ul>
+        <li><strong>Cero PII en logs (Ley 21.719):</strong> No existe ningún <code>Console.WriteLine</code> ni logger guardando nombre, comuna o teléfono del cliente.</li>
+        <li><strong>Escape seguro de URLs:</strong> <code>WhatsAppQuoteBuilder</code> codifica todo el mensaje con <code>Uri.EscapeDataString</code> para que símbolos como <code>&amp;</code>, <code>?</code>, <code>#</code>, <code>+</code> o la <code>ñ</code> (ej. <em>Ñuñoa</em>) no rompan el enlace de WhatsApp.</li>
+        <li><strong>Protección contra datos corruptos y overflow:</strong> <code>Cart.Sanitize</code> ignora ítems inválidos o inexistentes, y los cálculos usan bloques <code>checked</code> con máximo de <code>99</code> unidades por ítem.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>5. Cómo Compilar y Probar Esta Entrega</h2>
+      <pre>dotnet build
+dotnet test
+dotnet publish src/Tutores.Web/Tutores.Web.csproj -c Release -o dist
+dotnet run --project src/Tutores.Web/Tutores.Web.csproj</pre>
+      <p>
+        Al ejecutar <code>dotnet test</code> deben pasar <strong>48 de 48 pruebas</strong>. Al abrir el proyecto con <code>dotnet run</code>, las rutas <code>/</code>, <code>/productos</code> y <code>/contacto</code> navegan sin errores con el diseño base de <code>DESIGN.md</code>.
+      </p>
+    </section>
+  </main>
+</body>
+</html>

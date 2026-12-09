@@ -27,7 +27,7 @@ Eres el agente implementador (`implementer`) del proyecto. Ejecutas **UNA SOLA t
    * Implementa única y exclusivamente lo solicitado en esa tarea, sin adelantar fases futuras ni inventar reglas fuera de [`docs/especificacion_tecnica_ia.md`](docs/especificacion_tecnica_ia.md).
 2. **Estándares, Ponytail y Seguridad:**
    * Respeta el stack, límites entre capas/módulos, invariantes técnicos, idioma y reglas de seguridad definidos en `AGENTS.md` y `docs/constitution.md`.
-   * Aplica **Ponytail** (código limpio, conciso y sin sobre-ingeniería) y, si la tarea toca UI, **Anti-UI Slop** + accesibilidad WCAG AA.
+   * Aplica **Ponytail** (código limpio, conciso y sin sobre-ingeniería) y, si la tarea toca UI, respeta estrictamente **`DESIGN.md`**, **Anti-UI Slop** y accesibilidad WCAG AA.
    * Protege secretos y datos personales: nunca registres PII sin enmascarar en logs ni almacenes credenciales en el código.
    * Delimita bloques nuevos o editados con las marcas de auditoría unificadas del lenguaje correspondiente definidas en `AGENTS.md` (ej. `//INI SPEC-XXX` / `//FIN SPEC-XXX`, `# INI SPEC-XXX` / `# FIN SPEC-XXX`, o comentario de plantilla HTML, sin sufijo `- Tn`), preservando intactas las marcas de specs anteriores.
 3. **Verificación y Regla de Parada:**

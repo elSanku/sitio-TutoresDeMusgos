@@ -1,0 +1,72 @@
+[
+  {
+    "id": "tutor-50",
+    "slug": "tutor-50-cm-estandar",
+    "name": "Tutor 50 cm (Estándar)",
+    "category": "tutor",
+    "heightCm": 50,
+    "diameterCm": 7,
+    "meshApertureMm": 12,
+    "priceClp": 6990,
+    "image": "/images/productos/tutor-50-cm.webp",
+    "alt": "Tutor vertical de musgo Sphagnum de 50 cm con malla plástica rígida y tramo inferior de anclaje.",
+    "shortDescription": "Soporte de 50 cm con malla rígida sin varilla metálica y tramo de anclaje para macetas medianas y plantas jóvenes.",
+    "featured": false
+  },
+  {
+    "id": "tutor-70",
+    "slug": "tutor-70-cm-mediano",
+    "name": "Tutor 70 cm (Mediano)",
+    "category": "tutor",
+    "heightCm": 70,
+    "diameterCm": 7,
+    "meshApertureMm": 12,
+    "priceClp": 8990,
+    "image": "/images/productos/tutor-70-cm.webp",
+    "alt": "Tutor vertical de musgo Sphagnum de 70 cm para Monstera y filodendros trepadores en maceta.",
+    "shortDescription": "Altura intermedia con musgo Sphagnum natural y estructura autoportante libre de óxido para Monsteras y filodendros.",
+    "featured": true
+  },
+  {
+    "id": "tutor-100",
+    "slug": "tutor-100-cm-alto",
+    "name": "Tutor 100 cm (Alto)",
+    "category": "tutor",
+    "heightCm": 100,
+    "diameterCm": 8,
+    "meshApertureMm": 12,
+    "priceClp": 11990,
+    "image": "/images/productos/tutor-100-cm.webp",
+    "alt": "Tutor vertical de musgo Sphagnum de 100 cm de diámetro reforzado para ejemplares adultos.",
+    "shortDescription": "Tutor alto de 8 cm de diámetro para guiar crecimiento vertical sostenido y raíces aéreas en ejemplares adultos.",
+    "featured": true
+  },
+  {
+    "id": "pack-x2-70",
+    "slug": "pack-x2-tutores-70-cm",
+    "name": "Pack x2 (70 cm)",
+    "category": "pack",
+    "heightCm": 70,
+    "diameterCm": 7,
+    "meshApertureMm": 12,
+    "priceClp": 15990,
+    "image": "/images/productos/pack-x2-70-cm.webp",
+    "alt": "Pack de dos tutores de musgo Sphagnum de 70 cm listos para instalar o apilar.",
+    "shortDescription": "Dos tutores medianos de 70 cm con ahorro directo frente a la compra individual, aptos para instalar o apilar.",
+    "featured": false
+  },
+  {
+    "id": "pack-x3-mix",
+    "slug": "pack-x3-mix-50-70-100-cm",
+    "name": "Pack x3 Mix (50+70+100 cm)",
+    "category": "pack",
+    "heightCm": 100,
+    "diameterCm": 8,
+    "meshApertureMm": 12,
+    "priceClp": 24990,
+    "image": "/images/productos/pack-x3-mix.webp",
+    "alt": "Pack mixto de tres tutores de musgo Sphagnum de 50 cm, 70 cm y 100 cm.",
+    "shortDescription": "Set con un tutor de 50 cm, uno de 70 cm y uno de 100 cm para acompañar distintas etapas de crecimiento.",
+    "featured": true
+  }
+]

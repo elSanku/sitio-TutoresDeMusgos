@@ -27,7 +27,7 @@ coverage/
 
 # --- Node / TypeScript / Frontend ---
 # node_modules/
-# dist/
+dist/
 # build/
 # .next/
 # .nuxt/
@@ -43,16 +43,16 @@ coverage/
 # .ruff_cache/
 
 # --- .NET / C# ---
-# bin/
-# obj/
-# *.user
-# *.suo
-# *.userosscache
-# *.sln.docstates
-# TestResults/
-# *.binlog
-# appsettings.Development.json
-# appsettings.*.local.json
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+*.binlog
+appsettings.Development.json
+appsettings.*.local.json
 
 # --- Go / Rust ---
 # target/
