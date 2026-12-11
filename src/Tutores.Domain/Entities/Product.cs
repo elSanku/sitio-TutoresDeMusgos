@@ -141,5 +141,25 @@ public static class CatalogQueries
             .OrderBy(static product => product.HeightCm)
             .ToArray();
     }
+
+    //INI SPEC-003
+    /// <summary>
+    /// Filtra los productos del catálogo por categoría preservando el orden original
+    /// y descartando elementos nulos. Si category es null, retorna todos los productos válidos.
+    /// </summary>
+    public static IReadOnlyList<Product> FilterByCategory(
+        IEnumerable<Product>? products,
+        ProductCategory? category)
+    {
+        if (products is null)
+        {
+            return [];
+        }
+
+        return products
+            .Where(product => product is not null && (!category.HasValue || product.Category == category.Value))
+            .ToArray();
+    }
+    //FIN SPEC-003
 }
 //FIN SPEC-002

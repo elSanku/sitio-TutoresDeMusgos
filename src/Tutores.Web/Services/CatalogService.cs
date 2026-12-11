@@ -23,14 +23,23 @@ public sealed class CatalogService
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly HttpClient _httpClient;
+    //INI SPEC-003
+    private CatalogLoadResult? _cachedSuccess;
+    //FIN SPEC-003
 
     public CatalogService(HttpClient httpClient)
     {
         _httpClient = httpClient;
     }
 
-    public async Task<CatalogLoadResult> GetCatalogAsync(CancellationToken cancellationToken = default)
+    //INI SPEC-003
+    public async Task<CatalogLoadResult> GetCatalogAsync(CancellationToken cancellationToken = default, bool forceRefresh = false)
     {
+        if (!forceRefresh && _cachedSuccess is { IsSuccess: true })
+        {
+            return _cachedSuccess;
+        }
+    //FIN SPEC-003
         try
         {
             using var response = await _httpClient.GetAsync(CatalogPath, cancellationToken);
@@ -48,7 +57,10 @@ public sealed class CatalogService
                     "El catálogo no está disponible temporalmente por un problema de validación. Visita la sección de productos para continuar.");
             }
 
-            return CatalogLoadResult.Success(products);
+            //INI SPEC-003
+            _cachedSuccess = CatalogLoadResult.Success(products);
+            return _cachedSuccess;
+            //FIN SPEC-003
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

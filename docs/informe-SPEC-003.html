@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informe Técnico — SPEC-003: Catálogo, Carrito y Checkout WhatsApp</title>
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --surface: #fcfbf7;
+      --surface-alt: #eae3d5;
+      --text: #182a1e;
+      --muted: #4a584d;
+      --border: #d3cbb8;
+      --accent: #b85d3b;
+      --forest: #112217;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    main {
+      max-width: 920px;
+      margin: 2rem auto;
+      padding: 2.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    header {
+      background: var(--forest);
+      color: #f4efe6;
+      padding: 1.75rem;
+      border-radius: 8px;
+      margin-bottom: 2rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.7rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+    h1 { margin: 0.65rem 0 0.35rem; font-size: 1.75rem; line-height: 1.2; }
+    h2 {
+      margin-top: 2rem;
+      font-size: 1.25rem;
+      color: var(--text);
+      border-bottom: 2px solid var(--surface-alt);
+      padding-bottom: 0.35rem;
+    }
+    .meta { color: #d3cbb8; font-size: 0.92rem; margin: 0; }
+    .meta code { background: rgba(255,255,255,0.12); color: #ffffff; }
+    .tip {
+      background: var(--surface-alt);
+      border-left: 4px solid var(--accent);
+      padding: 0.85rem 1rem;
+      border-radius: 0 6px 6px 0;
+      margin: 1rem 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+      font-size: 0.94rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.7rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: var(--surface-alt); font-weight: 600; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--surface-alt);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-size: 0.88em;
+    }
+    pre {
+      background: var(--forest);
+      color: #f4efe6;
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.9rem;
+    }
+    @media (max-width: 640px) {
+      main { margin: 0; border-radius: 0; padding: 1.25rem; border: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="badge">SPEC-003 · Informe Técnico Didáctico</span>
+      <h1>Catálogo (<code>/productos</code>), Carrito y Checkout WhatsApp</h1>
+      <p class="meta">
+        Spec: <code>specs/003-catalogo-carrito-whatsapp/spec.md</code> · Reglas cubiertas:
+        <code>RN-01</code>–<code>RN-04</code>, <code>TR-01</code>, <code>TR-02</code>, <code>CA-01</code>–<code>CA-03</code>, <code>CA-09</code>–<code>CA-12</code>
+      </p>
+    </header>
+
+    <section>
+      <h2>1. Qué se construyó y cómo encaja en el sistema</h2>
+      <p>
+        Esta entrega implementa la tienda y cotizador en <code>/productos</code>. El visitante puede filtrar productos, ajustar cantidades, mantener su carrito guardado en el navegador y enviar su pedido armado hacia WhatsApp.
+      </p>
+      <div class="tip">
+        <strong>Para entenderlo fácil (Junior / Semi Senior):</strong> La pantalla nunca habla directo con <code>localStorage</code> ni arma URLs a mano: <code>Productos.razor</code> y <code>CartPanel.razor</code> le piden cambios a <code>CartStateService</code>, que usa la lógica pura de <code>Tutores.Domain</code> y guarda los ítems a través de la interfaz <code>ICartStorage</code>. En V2, cambiar WhatsApp por Webpay o Mercado Pago significa implementar otro <code>ICheckoutGateway</code> sin tocar los componentes visuales.
+      </div>
+    </section>
+
+    <section>
+      <h2>2. Mapa de Componentes y Archivos</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Capa / Módulo</th>
+            <th>Archivo(s)</th>
+            <th>Responsabilidad</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Dominio</strong></td>
+            <td><code>Product.cs</code> (<code>FilterByCategory</code>)<br><code>Checkout/SantiagoCommunes.cs</code></td>
+            <td>Filtrado por categoría y catálogo alfabético de las 32 comunas urbanas del Gran Santiago + <code>"Otra comuna"</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Infraestructura</strong></td>
+            <td><code>ICartStorage.cs</code> / <code>LocalStorageCartAdapter.cs</code><br><code>ICheckoutGateway.cs</code> / <code>WhatsAppCheckoutGateway.cs</code></td>
+            <td>Adaptadores desacoplados para leer/guardar en <code>localStorage</code> de forma resiliente y abrir WhatsApp con enlace de respaldo.</td>
+          </tr>
+          <tr>
+            <td><strong>Estado y Catálogo</strong></td>
+            <td><code>Services/CartStateService.cs</code><br><code>Services/CatalogService.cs</code></td>
+            <td>Sincroniza <code>Cotizar (N)</code> entre barra superior, barra móvil y panel; cachea el catálogo exitoso para evitar dobles peticiones.</td>
+          </tr>
+          <tr>
+            <td><strong>JSInterop</strong></td>
+            <td><code>wwwroot/js/cartInterop.js</code></td>
+            <td><code>localStorage</code> seguro con <code>try/catch</code>, trampa de foco y tecla <code>Escape</code> del drawer móvil, bloqueo de scroll y scroll suave accesible.</td>
+          </tr>
+          <tr>
+            <td><strong>UI · Catálogo y Checkout</strong></td>
+            <td><code>Pages/Productos.razor</code><br><code>Components/Catalog/ProductCard.razor</code><br><code>Components/Catalog/CartPanel.razor</code><br><code>Layout/MainLayout.razor</code></td>
+            <td>Tarjetas técnicas, filtros, <code>?destacado</code>, barra inferior móvil, único árbol DOM para drawer/panel lateral y formulario de cierre con validación en español.</td>
+          </tr>
+          <tr>
+            <td><strong>Pruebas</strong></td>
+            <td><code>CatalogValidatorTests.cs</code><br><code>SantiagoCommunesTests.cs</code></td>
+            <td>10 nuevas pruebas xUnit (total <code>66/66</code> en verde).</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>3. Bugs Detectados y Corregidos en Auditoría Crítica</h2>
+      <ul>
+        <li><strong>Input de cantidad desincronizado:</strong> En Blazor, usar <code>@bind</code> numérico sobre un valor que hace clamp puede dejar el texto viejo en pantalla si el número subyacente no cambió. Se cambió a <code>value="@_quantityText"</code> + <code>@onchange</code>.</li>
+        <li><strong>Drawer al agrandar pantalla:</strong> Si el usuario abría el drawer en móvil y pasaba a escritorio, quedaba <code>role="dialog"</code> activo. Ahora JS avisa a Blazor para cerrar el modo drawer limpiamente.</li>
+        <li><strong>Retorno de foco al vaciar carrito móvil:</strong> Como la barra inferior desaparece al vaciar, el foco hace fallback automático a <code>#header-cart-trigger</code>.</li>
+        <li><strong>Enlace respaldo WhatsApp:</strong> Editar el formulario invalida el enlace anterior para no reenviar datos desactualizados.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>4. Cómo Verificar Esta Entrega</h2>
+      <pre>dotnet build --no-restore
+dotnet test --no-restore --no-build
+dotnet publish src/Tutores.Web/Tutores.Web.csproj -c Release -o dist
+dotnet run --project src/Tutores.Web/Tutores.Web.csproj</pre>
+      <p>
+        Resultado verificado tras las correcciones: <strong>0 errores, 0 advertencias</strong>, <strong>66/66 pruebas xUnit en verde</strong>, <code>dist/</code> limpio e inspección en vivo con Chrome DevTools en <code>/productos?destacado=tutor-70-cm-mediano</code> sin overflow horizontal y con persistencia verificada en <code>localStorage</code>.
+      </p>
+    </section>
+  </main>
+</body>
+</html>

@@ -357,5 +357,80 @@ public class CatalogQueriesTests
         var single = Assert.Single(result);
         Assert.Equal("tutor-70", single.Id);
     }
+
+    //INI SPEC-003
+    [Fact]
+    [Trait("Requisito", "RF-2")]
+    [Trait("Regla", "RN-01")]
+    [Trait("Criterio", "CA-09")]
+    public void RN01_FilterByCategory_CategoriaNull_RetornaTodosEnOrdenYDescartaNulos()
+    {
+        var products = new Product[]
+        {
+            CreateTutor("tutor-50", 50, false),
+            null!,
+            CreatePack("pack-x2-70", 70, false),
+            CreateTutor("tutor-70", 70, true),
+            CreatePack("pack-x3-mix", 100, true)
+        };
+
+        var result = CatalogQueries.FilterByCategory(products, null);
+
+        Assert.Equal(4, result.Count);
+        Assert.Equal(["tutor-50", "pack-x2-70", "tutor-70", "pack-x3-mix"], result.Select(p => p.Id).ToArray());
+    }
+
+    [Fact]
+    [Trait("Requisito", "RF-2")]
+    [Trait("Regla", "RN-01")]
+    [Trait("Criterio", "CA-09")]
+    public void RN01_FilterByCategory_CategoriaTutor_RetornaSoloTutoresEnOrden()
+    {
+        var products = new[]
+        {
+            CreateTutor("tutor-100", 100, true),
+            CreatePack("pack-x2-70", 70, false),
+            CreateTutor("tutor-50", 50, false),
+            CreateTutor("tutor-70", 70, true)
+        };
+
+        var result = CatalogQueries.FilterByCategory(products, ProductCategory.Tutor);
+
+        Assert.Equal(3, result.Count);
+        Assert.All(result, p => Assert.Equal(ProductCategory.Tutor, p.Category));
+        Assert.Equal(["tutor-100", "tutor-50", "tutor-70"], result.Select(p => p.Id).ToArray());
+    }
+
+    [Fact]
+    [Trait("Requisito", "RF-2")]
+    [Trait("Regla", "RN-01")]
+    [Trait("Criterio", "CA-09")]
+    public void RN01_FilterByCategory_CategoriaPack_RetornaSoloPacksEnOrden()
+    {
+        var products = new[]
+        {
+            CreateTutor("tutor-50", 50, false),
+            CreatePack("pack-x2-70", 70, false),
+            CreateTutor("tutor-70", 70, true),
+            CreatePack("pack-x3-mix", 100, true)
+        };
+
+        var result = CatalogQueries.FilterByCategory(products, ProductCategory.Pack);
+
+        Assert.Equal(2, result.Count);
+        Assert.All(result, p => Assert.Equal(ProductCategory.Pack, p.Category));
+        Assert.Equal(["pack-x2-70", "pack-x3-mix"], result.Select(p => p.Id).ToArray());
+    }
+
+    [Fact]
+    [Trait("Requisito", "RF-2")]
+    [Trait("Regla", "RN-01")]
+    public void RN01_FilterByCategory_ListaNulaOVacia_RetornaVacio()
+    {
+        Assert.Empty(CatalogQueries.FilterByCategory(null, null));
+        Assert.Empty(CatalogQueries.FilterByCategory(null, ProductCategory.Tutor));
+        Assert.Empty(CatalogQueries.FilterByCategory([], ProductCategory.Pack));
+    }
+    //FIN SPEC-003
 }
 //FIN SPEC-002

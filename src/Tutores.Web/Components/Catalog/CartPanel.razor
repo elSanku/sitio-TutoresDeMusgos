@@ -1,0 +1,581 @@
+<!-- INI SPEC-003 -->
+@implements IAsyncDisposable
+@using Tutores.Domain.Checkout
+@using Tutores.Domain.Configuration
+@using Tutores.Domain.Entities
+@using Tutores.Domain.Formatting
+@using Tutores.Web.Infrastructure
+@using Tutores.Web.Services
+@inject CartStateService CartState
+@inject ICheckoutGateway CheckoutGateway
+@inject IJSRuntime JSRuntime
+
+@if (IsDrawerOpen)
+{
+    <div class="cart-backdrop"
+         aria-hidden="true"
+         @onclick="RequestCloseAsync"></div>
+}
+
+<aside id="cart-panel"
+       class="cart-panel @(IsDrawerOpen ? "cart-drawer-open" : string.Empty)"
+       role="@(IsDrawerOpen ? "dialog" : null)"
+       aria-modal="@(IsDrawerOpen ? "true" : null)"
+       aria-labelledby="cart-panel-title"
+       tabindex="-1">
+    <div class="cart-panel-header">
+        <div class="cart-panel-heading">
+            <h2 id="cart-panel-title" class="cart-panel-title">Tu cotización</h2>
+            <p class="cart-panel-units">@FormatUnitsLabel(CartState.TotalUnits)</p>
+        </div>
+
+        <button type="button"
+                class="cart-close-btn"
+                aria-label="Cerrar panel de cotización"
+                @onclick="RequestCloseAsync">Cerrar</button>
+    </div>
+
+    @if (CartState.Cart.Items.Count == 0)
+    {
+        <div class="cart-empty" role="status">
+            <p class="cart-empty-title">Tu cotización está vacía.</p>
+            <p class="cart-empty-text">
+                Agrega tutores o packs desde el catálogo para calcular el total y enviarlo por WhatsApp.
+            </p>
+        </div>
+    }
+    else
+    {
+        <ul class="cart-items-list" aria-label="Productos en tu cotización">
+            @foreach (var item in CartState.Cart.Items)
+            {
+                if (!CartState.CatalogById.TryGetValue(item.ProductId, out var product) || product is null)
+                {
+                    continue;
+                }
+
+                var lineSubtotal = checked((long)product.PriceClp * item.Quantity);
+
+                <li class="cart-item" @key="item.ProductId">
+                    <div class="cart-item-info">
+                        <h3 class="cart-item-name">@product.Name</h3>
+                        <p class="cart-item-unit-price">@ClpFormatter.Format(product.PriceClp) c/u</p>
+                    </div>
+
+                    <div class="cart-item-controls">
+                        <div class="cart-qty-group" role="group" aria-label="Cantidad de @product.Name">
+                            <button type="button"
+                                    class="cart-qty-btn"
+                                    aria-label="Disminuir cantidad de @product.Name"
+                                    @onclick="() => UpdateItemQuantityAsync(item.ProductId, item.Quantity - 1)">-</button>
+
+                            <span class="cart-item-qty" aria-label="Cantidad actual">@item.Quantity</span>
+
+                            <button type="button"
+                                    class="cart-qty-btn"
+                                    aria-label="Aumentar cantidad de @product.Name"
+                                    disabled="@(item.Quantity >= Cart.MaxQuantityPerItem)"
+                                    @onclick="() => UpdateItemQuantityAsync(item.ProductId, item.Quantity + 1)">+</button>
+                        </div>
+
+                        <p class="cart-item-subtotal">@ClpFormatter.Format(lineSubtotal)</p>
+
+                        <button type="button"
+                                class="btn-remove-item"
+                                aria-label="Quitar @product.Name de la cotización"
+                                @onclick="() => RemoveItemAsync(item.ProductId)">Quitar</button>
+                    </div>
+                </li>
+            }
+        </ul>
+
+        <div class="cart-summary-bar">
+            <div class="cart-total-row">
+                <span class="cart-total-label">Total estimado</span>
+                <span class="cart-total-value">@ClpFormatter.Format(CartState.TotalClp)</span>
+            </div>
+
+            @if (!_confirmingClear)
+            {
+                <button type="button"
+                        class="btn-clear-cart"
+                        @onclick="StartClearConfirmation">Vaciar carrito</button>
+            }
+            else
+            {
+                <div class="cart-clear-confirm" role="alertdialog" aria-label="Confirmar vaciado del carrito">
+                    <p class="cart-clear-prompt">¿Vaciar cotización?</p>
+                    <div class="cart-clear-actions">
+                        <button type="button"
+                                class="btn-confirm-clear"
+                                @onclick="ConfirmClearAsync">Sí, vaciar</button>
+                        <button type="button"
+                                class="btn-cancel-clear"
+                                @onclick="CancelClearConfirmation">Cancelar</button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <form class="checkout-form" @onsubmit="HandleSubmitAsync" novalidate>
+        <h3 class="checkout-form-title">Datos para tu cotización</h3>
+
+        <div class="form-field">
+            <label for="checkout-name">
+                Nombre <span class="required-mark" aria-hidden="true">*</span>
+            </label>
+            <input id="checkout-name"
+                   type="text"
+                   autocomplete="name"
+                   placeholder="Tu nombre"
+                   value="@_customerName"
+                   @oninput="HandleNameInput"
+                   aria-invalid="@(_nameError is not null ? "true" : null)"
+                   aria-describedby="@(_nameError is not null ? "checkout-name-error" : null)" />
+            @if (_nameError is not null)
+            {
+                <p id="checkout-name-error" class="field-error" role="alert">@_nameError</p>
+            }
+        </div>
+
+        <div class="form-field">
+            <label for="checkout-commune">
+                Comuna <span class="required-mark" aria-hidden="true">*</span>
+            </label>
+            <select id="checkout-commune"
+                    value="@_selectedCommuneOption"
+                    @onchange="HandleCommuneChanged"
+                    aria-invalid="@(_communeError is not null ? "true" : null)"
+                    aria-describedby="@(_communeError is not null ? "checkout-commune-error" : null)">
+                <option value="">@SantiagoCommunes.SelectPlaceholder</option>
+                @foreach (var commune in SantiagoCommunes.UrbanCommunes)
+                {
+                    <option value="@commune">@commune</option>
+                }
+                <option value="@SantiagoCommunes.OtherOption">@SantiagoCommunes.OtherOption</option>
+            </select>
+
+            @if (IsOtherCommuneSelected)
+            {
+                <div class="form-field form-field-nested">
+                    <label for="checkout-custom-commune">
+                        Especifica tu comuna <span class="required-mark" aria-hidden="true">*</span>
+                    </label>
+                    <input id="checkout-custom-commune"
+                           type="text"
+                           maxlength="80"
+                           aria-required="true"
+                           placeholder="Ej. Colina, Puente Alto"
+                           value="@_customCommune"
+                           @oninput="HandleCustomCommuneInput"
+                           aria-invalid="@(_communeError is not null ? "true" : null)"
+                           aria-describedby="@(_communeError is not null ? "checkout-commune-error" : null)" />
+                </div>
+            }
+
+            @if (_communeError is not null)
+            {
+                <p id="checkout-commune-error" class="field-error" role="alert">@_communeError</p>
+            }
+        </div>
+
+        <div class="form-field">
+            <label for="checkout-phone">
+                Teléfono / WhatsApp <span class="required-mark" aria-hidden="true">*</span>
+            </label>
+            <input id="checkout-phone"
+                   type="tel"
+                   autocomplete="tel"
+                   inputmode="tel"
+                   placeholder="+56 9 1234 5678"
+                   value="@_phone"
+                   @oninput="HandlePhoneInput"
+                   aria-invalid="@(_phoneError is not null ? "true" : null)"
+                   aria-describedby="@(_phoneError is not null ? "checkout-phone-error" : null)" />
+            @if (_phoneError is not null)
+            {
+                <p id="checkout-phone-error" class="field-error" role="alert">@_phoneError</p>
+            }
+        </div>
+
+        <div class="form-field">
+            <label for="checkout-notes">Notas (opcional)</label>
+            <textarea id="checkout-notes"
+                      rows="2"
+                      maxlength="300"
+                      placeholder="Indica referencias de entrega o dudas sobre tus plantas"
+                      value="@_notes"
+                      @oninput="HandleNotesInput"></textarea>
+        </div>
+
+        @if (_formErrors.Count > 0)
+        {
+            <div class="checkout-errors" role="alert">
+                @foreach (var error in _formErrors)
+                {
+                    <p>@error</p>
+                }
+            </div>
+        }
+
+        <button type="submit"
+                class="btn-whatsapp-submit"
+                disabled="@(CartState.Cart.Items.Count == 0 || _isSubmitting)">
+            @(_isSubmitting ? "Generando cotización..." : "Enviar cotización por WhatsApp")
+        </button>
+
+        @if (!string.IsNullOrWhiteSpace(_lastWhatsAppUrl))
+        {
+            <div class="checkout-success-box" role="status" aria-live="polite">
+                <p class="checkout-success-text">
+                    @if (_wasPopupBlocked)
+                    {
+                        @:Tu navegador bloqueó la pestaña automática. Usa el enlace directo para enviar tu cotización por WhatsApp:
+                    }
+                    else
+                    {
+                        @:Cotización lista. Si WhatsApp no se abrió automáticamente, usa el enlace directo:
+                    }
+                </p>
+                <a href="@_lastWhatsAppUrl"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="btn-whatsapp-fallback">Abrir WhatsApp</a>
+            </div>
+        }
+    </form>
+</aside>
+
+@code {
+    private static readonly SiteConfig Config = new();
+
+    private IJSObjectReference? _cartModule;
+    private DotNetObjectReference<CartPanel>? _dotNetRef;
+    private bool _wasDrawerOpen;
+    private bool _isDisposed;
+    private bool _confirmingClear;
+    private bool _isSubmitting;
+
+    // Datos de formulario solo en memoria (RNF-3 / Ley 21.719).
+    private string _customerName = string.Empty;
+    private string _selectedCommuneOption = string.Empty;
+    private string _customCommune = string.Empty;
+    private string _phone = string.Empty;
+    private string? _notes;
+
+    private string? _nameError;
+    private string? _communeError;
+    private string? _phoneError;
+    private IReadOnlyList<string> _formErrors = [];
+    private string? _lastWhatsAppUrl;
+    private bool _wasPopupBlocked;
+
+    [Parameter]
+    public bool IsDrawerOpen { get; set; }
+
+    [Parameter]
+    public string? ReturnFocusElementId { get; set; }
+
+    [Parameter]
+    public EventCallback OnCloseRequested { get; set; }
+
+    private bool IsOtherCommuneSelected =>
+        string.Equals(_selectedCommuneOption, SantiagoCommunes.OtherOption, StringComparison.Ordinal);
+
+    protected override void OnInitialized()
+    {
+        CartState.OnChange += HandleCartChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (IsDrawerOpen && !_wasDrawerOpen)
+        {
+            _wasDrawerOpen = true;
+            await ActivateDrawerFocusAsync();
+        }
+        else if (!IsDrawerOpen && _wasDrawerOpen)
+        {
+            _wasDrawerOpen = false;
+            await DeactivateDrawerFocusAsync(ReturnFocusElementId);
+        }
+    }
+
+    [JSInvokable]
+    public Task OnDrawerEscapeRequested() => RequestCloseAsync();
+
+    private Task RequestCloseAsync()
+    {
+        _confirmingClear = false;
+        return OnCloseRequested.InvokeAsync();
+    }
+
+    private async Task UpdateItemQuantityAsync(string productId, int newQuantity)
+    {
+        _confirmingClear = false;
+        ClearDispatchFeedback();
+        await CartState.UpdateQuantityAsync(productId, newQuantity);
+    }
+
+    private async Task RemoveItemAsync(string productId)
+    {
+        _confirmingClear = false;
+        ClearDispatchFeedback();
+        await CartState.RemoveItemAsync(productId);
+    }
+
+    private void StartClearConfirmation()
+    {
+        _confirmingClear = true;
+    }
+
+    private void CancelClearConfirmation()
+    {
+        _confirmingClear = false;
+    }
+
+    private async Task ConfirmClearAsync()
+    {
+        _confirmingClear = false;
+        ClearDispatchFeedback();
+        await CartState.ClearAsync();
+    }
+
+    private void HandleNameInput(ChangeEventArgs args)
+    {
+        _customerName = args.Value?.ToString() ?? string.Empty;
+        ClearDispatchFeedback();
+        if (!string.IsNullOrWhiteSpace(_customerName))
+        {
+            _nameError = null;
+        }
+    }
+
+    private void HandleCommuneChanged(ChangeEventArgs args)
+    {
+        _selectedCommuneOption = args.Value?.ToString() ?? string.Empty;
+        ClearDispatchFeedback();
+        if (!IsOtherCommuneSelected)
+        {
+            _customCommune = string.Empty;
+        }
+
+        var resolved = SantiagoCommunes.ResolveSelectedCommune(_selectedCommuneOption, _customCommune);
+        if (!string.IsNullOrEmpty(resolved))
+        {
+            _communeError = null;
+        }
+    }
+
+    private void HandleCustomCommuneInput(ChangeEventArgs args)
+    {
+        _customCommune = args.Value?.ToString() ?? string.Empty;
+        ClearDispatchFeedback();
+        if (!string.IsNullOrWhiteSpace(SantiagoCommunes.ResolveSelectedCommune(_selectedCommuneOption, _customCommune)))
+        {
+            _communeError = null;
+        }
+    }
+
+    private void HandlePhoneInput(ChangeEventArgs args)
+    {
+        _phone = args.Value?.ToString() ?? string.Empty;
+        ClearDispatchFeedback();
+        if (CountDigits(_phone) >= CheckoutForm.MinPhoneDigits)
+        {
+            _phoneError = null;
+        }
+    }
+
+    private void HandleNotesInput(ChangeEventArgs args)
+    {
+        _notes = args.Value?.ToString() ?? string.Empty;
+        ClearDispatchFeedback();
+    }
+
+    private async Task HandleSubmitAsync()
+    {
+        _nameError = null;
+        _communeError = null;
+        _phoneError = null;
+        _formErrors = [];
+        ClearDispatchFeedback();
+
+        if (CartState.Cart.Items.Count == 0)
+        {
+            _formErrors = ["Agrega al menos un producto antes de enviar tu cotización."];
+            return;
+        }
+
+        var resolvedCommune = SantiagoCommunes.ResolveSelectedCommune(_selectedCommuneOption, _customCommune);
+        var form = new CheckoutForm
+        {
+            CustomerName = _customerName,
+            Commune = resolvedCommune,
+            Phone = _phone,
+            Notes = _notes
+        }.Normalize();
+
+        if (string.IsNullOrEmpty(form.CustomerName))
+        {
+            _nameError = "El nombre es obligatorio.";
+        }
+
+        if (string.IsNullOrEmpty(form.Commune))
+        {
+            _communeError = IsOtherCommuneSelected
+                ? "Especifica tu comuna para continuar."
+                : "Selecciona una comuna para continuar.";
+        }
+
+        if (string.IsNullOrEmpty(form.Phone))
+        {
+            _phoneError = "El teléfono o WhatsApp es obligatorio.";
+        }
+        else if (CountDigits(form.Phone) < CheckoutForm.MinPhoneDigits)
+        {
+            _phoneError = $"El teléfono debe tener al menos {CheckoutForm.MinPhoneDigits} dígitos.";
+        }
+
+        if (_nameError is not null || _communeError is not null || _phoneError is not null)
+        {
+            return;
+        }
+
+        _isSubmitting = true;
+        try
+        {
+            var result = await CheckoutGateway.SubmitOrderAsync(
+                CartState.Cart,
+                CartState.CatalogById,
+                form,
+                Config);
+
+            if (!result.IsSuccess || string.IsNullOrWhiteSpace(result.WhatsAppUrl))
+            {
+                _formErrors = result.Errors.Count > 0
+                    ? result.Errors
+                    : ["No pudimos generar la cotización por WhatsApp. Revisa los datos ingresados."];
+                return;
+            }
+
+            _lastWhatsAppUrl = result.WhatsAppUrl;
+            _wasPopupBlocked = result.WasPopupBlocked;
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private void ClearDispatchFeedback()
+    {
+        _lastWhatsAppUrl = null;
+        _wasPopupBlocked = false;
+    }
+
+    private async Task ActivateDrawerFocusAsync()
+    {
+        try
+        {
+            _cartModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/cartInterop.js");
+            _dotNetRef ??= DotNetObjectReference.Create(this);
+            await _cartModule.InvokeVoidAsync("activateDrawerFocus", "cart-panel", _dotNetRef);
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or OperationCanceledException)
+        {
+            // Degradación segura si JS no está disponible.
+        }
+    }
+
+    private async Task DeactivateDrawerFocusAsync(string? triggerId)
+    {
+        try
+        {
+            _cartModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/cartInterop.js");
+            await _cartModule.InvokeVoidAsync("deactivateDrawerFocus", triggerId);
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or OperationCanceledException)
+        {
+            // Degradación segura si JS no está disponible.
+        }
+    }
+
+    private async void HandleCartChanged()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        try
+        {
+            await InvokeAsync(() =>
+            {
+                if (CartState.TotalUnits == 0)
+                {
+                    _confirmingClear = false;
+                }
+
+                ClearDispatchFeedback();
+                StateHasChanged();
+            });
+        }
+        catch (Exception ex) when (ex is not ObjectDisposedException)
+        {
+            await DispatchExceptionAsync(ex);
+        }
+    }
+
+    private static string FormatUnitsLabel(int totalUnits) =>
+        totalUnits == 1 ? "1 unidad" : $"{totalUnits} unidades";
+
+    private static int CountDigits(string value)
+    {
+        var count = 0;
+        foreach (var ch in value)
+        {
+            if (char.IsDigit(ch))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _isDisposed = true;
+        CartState.OnChange -= HandleCartChanged;
+
+        if (_wasDrawerOpen && _cartModule is not null)
+        {
+            try
+            {
+                await _cartModule.InvokeVoidAsync("setBodyScrollLocked", false);
+                await _cartModule.InvokeVoidAsync("deactivateDrawerFocus", (string?)null);
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException)
+            {
+                // El runtime JS ya no está disponible durante la liberación.
+            }
+        }
+
+        _dotNetRef?.Dispose();
+
+        if (_cartModule is not null)
+        {
+            try
+            {
+                await _cartModule.DisposeAsync();
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException)
+            {
+                // El runtime JS ya no está disponible durante la liberación.
+            }
+        }
+    }
+}
+<!-- FIN SPEC-003 -->

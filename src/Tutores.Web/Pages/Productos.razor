@@ -1,17 +1,405 @@
-<!-- INI SPEC-001 -->
+<!-- INI SPEC-003 -->
 @page "/productos"
+@implements IAsyncDisposable
+@using Tutores.Domain.Entities
+@using Tutores.Domain.Formatting
+@using Tutores.Web.Components.Catalog
+@using Tutores.Web.Services
+@inject CatalogService CatalogService
+@inject CartStateService CartState
+@inject IJSRuntime JSRuntime
 
 <PageTitle>Productos | Musgo Vivo</PageTitle>
 
-<section class="spec-placeholder" aria-labelledby="productos-titulo">
-    <p class="spec-label">Vista base · SPEC-003 en preparación</p>
-    <h1 id="productos-titulo">Catálogo de tutores y packs</h1>
-    <p class="spec-lead">
-        El catálogo interactivo con medidas de 50 cm, 70 cm y 100 cm, packs promocionales, carrito persistente y cierre de cotización por WhatsApp se implementan en SPEC-003.
-    </p>
-    <div class="action-row">
-        <a class="btn-secondary" href="/">Volver al inicio</a>
-        <a class="btn-secondary" href="/contacto">Consultas o pedidos especiales</a>
+<section class="catalog-page" aria-labelledby="catalogo-titulo">
+    <header class="catalog-header">
+        <p class="section-eyebrow">Catálogo técnico</p>
+        <h1 id="catalogo-titulo">Catálogo de tutores y packs</h1>
+        <p class="catalog-lead">
+            Tutores verticales de musgo <em>Sphagnum</em> con malla rígida sin varilla metálica, tramo inferior de anclaje y medidas pensadas para cada etapa de tu trepadora.
+        </p>
+    </header>
+
+    <div class="catalog-layout">
+        <div class="catalog-main">
+            <div class="catalog-filters" role="group" aria-label="Filtrar productos por categoría">
+                <button type="button"
+                        class="filter-btn"
+                        aria-pressed="@(_selectedCategory is null ? "true" : "false")"
+                        @onclick="() => SelectCategory(null)">Todos</button>
+                <button type="button"
+                        class="filter-btn"
+                        aria-pressed="@(_selectedCategory == ProductCategory.Tutor ? "true" : "false")"
+                        @onclick="() => SelectCategory(ProductCategory.Tutor)">Tutores</button>
+                <button type="button"
+                        class="filter-btn"
+                        aria-pressed="@(_selectedCategory == ProductCategory.Pack ? "true" : "false")"
+                        @onclick="() => SelectCategory(ProductCategory.Pack)">Packs</button>
+            </div>
+
+            @if (_isLoading)
+            {
+                <div class="catalog-loading" aria-busy="true" aria-live="polite">
+                    <p class="catalog-state-message">Cargando catálogo de tutores y packs...</p>
+                    <div class="catalog-skeleton-grid" aria-hidden="true">
+                        <div class="catalog-skeleton-card"></div>
+                        <div class="catalog-skeleton-card"></div>
+                        <div class="catalog-skeleton-card"></div>
+                    </div>
+                </div>
+            }
+            else if (!string.IsNullOrEmpty(_loadErrorMessage))
+            {
+                <div class="catalog-state-box" role="status">
+                    <p class="catalog-state-message">@_loadErrorMessage</p>
+                    <div class="action-row">
+                        <button type="button" class="btn-secondary" @onclick="ReloadCatalogAsync">Reintentar</button>
+                        <a class="btn-secondary" href="/contacto">Ir a contacto</a>
+                    </div>
+                </div>
+            }
+            else
+            {
+                var visibleProducts = CatalogQueries.FilterByCategory(_products, _selectedCategory);
+
+                @if (visibleProducts.Count == 0)
+                {
+                    <div class="catalog-state-box" role="status">
+                        <p class="catalog-state-message">
+                            No hay productos disponibles en esta categoría por el momento.
+                        </p>
+                        @if (_selectedCategory is not null)
+                        {
+                            <div class="action-row">
+                                <button type="button" class="btn-secondary" @onclick="() => SelectCategory(null)">Ver todos los productos</button>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="catalog-grid">
+                        @foreach (var product in visibleProducts)
+                        {
+                            <ProductCard @key="product.Id"
+                                         Product="product"
+                                         IsHighlighted="IsProductHighlighted(product)"
+                                         FeedbackMessage="@GetFeedbackMessage(product.Id)"
+                                         OnAddToCart="HandleAddToCartAsync" />
+                        }
+                    </div>
+                }
+            }
+        </div>
+
+        <CartPanel IsDrawerOpen="_isCartDrawerOpen"
+                   ReturnFocusElementId="@_drawerTriggerId"
+                   OnCloseRequested="CloseCartDrawerAsync" />
     </div>
+
+    @if (CartState.TotalUnits > 0)
+    {
+        <div class="mobile-cart-bar" role="region" aria-label="Resumen de cotización">
+            <div class="mobile-cart-summary">
+                <span class="mobile-cart-title">Cotizar (@CartState.TotalUnits)</span>
+                <span class="mobile-cart-total">@ClpFormatter.Format(CartState.TotalClp)</span>
+            </div>
+            <button id="mobile-cart-trigger"
+                    type="button"
+                    class="btn-mobile-cart"
+                    aria-expanded="@(_isCartDrawerOpen ? "true" : "false")"
+                    aria-controls="cart-panel"
+                    @onclick="OpenCartDrawerFromMobileAsync">Ver cotización</button>
+        </div>
+    }
 </section>
-<!-- FIN SPEC-001 -->
+
+@code {
+    private readonly CancellationTokenSource _cts = new();
+    private readonly Dictionary<string, string> _cardFeedback = new(StringComparer.OrdinalIgnoreCase);
+
+    private IJSObjectReference? _cartModule;
+    private IReadOnlyList<Product> _products = [];
+    private ProductCategory? _selectedCategory;
+    private bool _isLoading = true;
+    private string? _loadErrorMessage;
+    private string? _lastHandledSlug;
+    private bool _pendingScrollToHighlighted;
+    private bool _isCartDrawerOpen;
+    private string _drawerTriggerId = "header-cart-trigger";
+    private bool _isDisposed;
+
+    [SupplyParameterFromQuery(Name = "destacado")]
+    public string? HighlightedSlug { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        CartState.OnChange += HandleCartChanged;
+        CartState.OnOpenCartRequested += HandleOpenCartRequested;
+        await LoadCatalogCoreAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (string.Equals(_lastHandledSlug, HighlightedSlug, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _lastHandledSlug = HighlightedSlug;
+        if (!string.IsNullOrWhiteSpace(HighlightedSlug) && FindHighlightedProduct() is not null)
+        {
+            _selectedCategory = null;
+            _pendingScrollToHighlighted = true;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await CartState.EnsureInitializedAsync(CatalogService);
+        }
+
+        if (_pendingScrollToHighlighted && !_isLoading && string.IsNullOrEmpty(_loadErrorMessage))
+        {
+            _pendingScrollToHighlighted = false;
+            var matched = FindHighlightedProduct();
+            if (matched is not null)
+            {
+                await ScrollToProductAsync(matched.Slug);
+            }
+        }
+    }
+
+    private async Task LoadCatalogCoreAsync(bool forceRefresh = false)
+    {
+        try
+        {
+            var result = await CatalogService.GetCatalogAsync(_cts.Token, forceRefresh);
+            if (result.IsSuccess)
+            {
+                _products = result.Products;
+                _loadErrorMessage = null;
+            }
+            else
+            {
+                _products = [];
+                _loadErrorMessage = result.ErrorMessage;
+            }
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+        {
+            // El componente se desmontó antes de completar la carga del catálogo.
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task ReloadCatalogAsync()
+    {
+        _isLoading = true;
+        _loadErrorMessage = null;
+        await LoadCatalogCoreAsync(forceRefresh: true);
+
+        if (string.IsNullOrEmpty(_loadErrorMessage))
+        {
+            await CartState.EnsureInitializedAsync(CatalogService);
+            if (!string.IsNullOrWhiteSpace(HighlightedSlug) && FindHighlightedProduct() is not null)
+            {
+                _selectedCategory = null;
+                _pendingScrollToHighlighted = true;
+            }
+        }
+    }
+
+    private void SelectCategory(ProductCategory? category)
+    {
+        _selectedCategory = category;
+    }
+
+    private bool IsProductHighlighted(Product product) =>
+        !string.IsNullOrWhiteSpace(HighlightedSlug) &&
+        string.Equals(product.Slug.Trim(), HighlightedSlug.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private Product? FindHighlightedProduct()
+    {
+        if (string.IsNullOrWhiteSpace(HighlightedSlug))
+        {
+            return null;
+        }
+
+        for (var i = 0; i < _products.Count; i++)
+        {
+            if (IsProductHighlighted(_products[i]))
+            {
+                return _products[i];
+            }
+        }
+
+        return null;
+    }
+
+    private string? GetFeedbackMessage(string productId) =>
+        _cardFeedback.TryGetValue(productId, out var message) ? message : null;
+
+    private async Task HandleAddToCartAsync((string ProductId, int Quantity) request)
+    {
+        if (!CartState.IsLoaded)
+        {
+            await CartState.EnsureInitializedAsync(CatalogService);
+        }
+
+        var existingQuantity = GetCartItemQuantity(request.ProductId);
+        var result = await CartState.AddItemAsync(request.ProductId, request.Quantity);
+        if (!result.IsSuccess)
+        {
+            _cardFeedback[request.ProductId] = result.ErrorMessage ?? "No pudimos agregar este producto a tu cotización.";
+            return;
+        }
+
+        var updatedQuantity = GetCartItemQuantity(request.ProductId);
+        if (existingQuantity >= Cart.MaxQuantityPerItem)
+        {
+            _cardFeedback[request.ProductId] = $"Ya alcanzaste el máximo de {Cart.MaxQuantityPerItem} unidades para este producto.";
+        }
+        else if (existingQuantity + request.Quantity > Cart.MaxQuantityPerItem)
+        {
+            _cardFeedback[request.ProductId] = $"Se alcanzó el máximo de {Cart.MaxQuantityPerItem} unidades en tu cotización.";
+        }
+        else
+        {
+            var unitWord = request.Quantity == 1 ? "unidad" : "unidades";
+            _cardFeedback[request.ProductId] = $"Se agregó {request.Quantity} {unitWord} (total en carrito: {updatedQuantity}).";
+        }
+    }
+
+    private int GetCartItemQuantity(string productId)
+    {
+        foreach (var item in CartState.Cart.Items)
+        {
+            if (string.Equals(item.ProductId, productId, StringComparison.OrdinalIgnoreCase))
+            {
+                return item.Quantity;
+            }
+        }
+
+        return 0;
+    }
+
+    private async Task ScrollToProductAsync(string slug)
+    {
+        try
+        {
+            _cartModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/cartInterop.js");
+            await _cartModule.InvokeVoidAsync("scrollToProduct", slug);
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or OperationCanceledException)
+        {
+            // El desplazamiento es una mejora progresiva si JS no está disponible.
+        }
+    }
+
+    private Task OpenCartDrawerFromMobileAsync()
+    {
+        _drawerTriggerId = "mobile-cart-trigger";
+        _isCartDrawerOpen = true;
+        return Task.CompletedTask;
+    }
+
+    private Task CloseCartDrawerAsync()
+    {
+        _isCartDrawerOpen = false;
+        return Task.CompletedTask;
+    }
+
+    private async void HandleCartChanged()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        try
+        {
+            var activeIds = CartState.Cart.Items
+                .Select(i => i.ProductId)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var staleId in _cardFeedback.Keys.Where(id => !activeIds.Contains(id)).ToList())
+            {
+                _cardFeedback.Remove(staleId);
+            }
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex) when (ex is not ObjectDisposedException)
+        {
+            await DispatchExceptionAsync(ex);
+        }
+    }
+
+    private async void HandleOpenCartRequested()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        try
+        {
+            await InvokeAsync(OpenOrFocusCartAsync);
+        }
+        catch (Exception ex) when (ex is not ObjectDisposedException)
+        {
+            await DispatchExceptionAsync(ex);
+        }
+    }
+
+    private async Task OpenOrFocusCartAsync()
+    {
+        try
+        {
+            _cartModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/cartInterop.js");
+            if (await _cartModule.InvokeAsync<bool>("isDesktop"))
+            {
+                _isCartDrawerOpen = false;
+                await _cartModule.InvokeVoidAsync("focusCartPanel", "cart-panel");
+                StateHasChanged();
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or OperationCanceledException)
+        {
+            // Si JS no está disponible, se abre el drawer como respaldo.
+        }
+
+        _drawerTriggerId = "header-cart-trigger";
+        _isCartDrawerOpen = true;
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _isDisposed = true;
+        CartState.OnChange -= HandleCartChanged;
+        CartState.OnOpenCartRequested -= HandleOpenCartRequested;
+
+        _cts.Cancel();
+        _cts.Dispose();
+
+        if (_cartModule is not null)
+        {
+            try
+            {
+                await _cartModule.DisposeAsync();
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException)
+            {
+                // El runtime JS ya no está disponible durante la liberación.
+            }
+        }
+    }
+}
+<!-- FIN SPEC-003 -->

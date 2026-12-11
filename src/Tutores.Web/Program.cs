@@ -4,6 +4,9 @@ using Tutores.Web;
 //INI SPEC-002
 using Tutores.Web.Services;
 //FIN SPEC-002
+//INI SPEC-003
+using Tutores.Web.Infrastructure;
+//FIN SPEC-003
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
@@ -13,5 +16,10 @@ builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.
 //INI SPEC-002
 builder.Services.AddScoped<CatalogService>();
 //FIN SPEC-002
+//INI SPEC-003
+builder.Services.AddScoped<ICartStorage, LocalStorageCartAdapter>();
+builder.Services.AddScoped<ICheckoutGateway, WhatsAppCheckoutGateway>();
+builder.Services.AddScoped<CartStateService>();
+//FIN SPEC-003
 
 await builder.Build().RunAsync();

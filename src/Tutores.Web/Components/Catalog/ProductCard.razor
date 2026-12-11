@@ -1,0 +1,145 @@
+<!-- INI SPEC-003 -->
+@using Tutores.Domain.Entities
+@using Tutores.Domain.Formatting
+
+<article class="product-card @(IsHighlighted ? "is-highlighted" : string.Empty)"
+         data-product-slug="@Product.Slug">
+    @if (IsHighlighted)
+    {
+        <p class="product-badge">Medida seleccionada</p>
+    }
+
+    <div class="product-card-media">
+        <img src="@Product.Image"
+             alt="@Product.Alt"
+             width="600"
+             height="800"
+             loading="lazy"
+             decoding="async" />
+    </div>
+
+    <div class="product-card-body">
+        <h2 class="product-card-title">@Product.Name</h2>
+
+        @if (!string.IsNullOrWhiteSpace(Product.ShortDescription))
+        {
+            <p class="product-card-desc">@Product.ShortDescription</p>
+        }
+
+        <ul class="product-specs" aria-label="Especificaciones técnicas">
+            <li><span class="spec-key">Alto:</span> <span class="spec-val">@Product.HeightCm cm</span></li>
+            <li><span class="spec-key">Diámetro:</span> <span class="spec-val">@Product.DiameterCm cm</span></li>
+            <li><span class="spec-key">Malla:</span> <span class="spec-val">@Product.MeshApertureMm mm</span></li>
+        </ul>
+
+        <p class="product-card-price">@ClpFormatter.Format(Product.PriceClp)</p>
+
+        <div class="product-card-actions">
+            <div class="qty-selector" role="group" aria-label="Cantidad para @Product.Name">
+                <button type="button"
+                        class="qty-btn"
+                        aria-label="Disminuir cantidad de @Product.Name"
+                        disabled="@(_quantity <= 1)"
+                        @onclick="DecrementQuantity">-</button>
+
+                <label class="sr-only" for="@QuantityInputId">Cantidad de @Product.Name</label>
+                <input id="@QuantityInputId"
+                       class="qty-input"
+                       type="number"
+                       min="1"
+                       max="@Cart.MaxQuantityPerItem"
+                       inputmode="numeric"
+                       value="@_quantityText"
+                       @onchange="HandleQuantityChange" />
+
+                <button type="button"
+                        class="qty-btn"
+                        aria-label="Aumentar cantidad de @Product.Name"
+                        disabled="@(_quantity >= Cart.MaxQuantityPerItem)"
+                        @onclick="IncrementQuantity">+</button>
+            </div>
+
+            <button type="button"
+                    class="btn-add-cart"
+                    @onclick="HandleAddClickAsync">Agregar</button>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(FeedbackMessage))
+        {
+            <p class="product-feedback" role="status" aria-live="polite">@FeedbackMessage</p>
+        }
+    </div>
+</article>
+
+@code {
+    private int _quantity = 1;
+    private string _quantityText = "1";
+    private string? _lastProductId;
+
+    [Parameter, EditorRequired]
+    public Product Product { get; set; } = default!;
+
+    [Parameter]
+    public bool IsHighlighted { get; set; }
+
+    [Parameter]
+    public EventCallback<(string ProductId, int Quantity)> OnAddToCart { get; set; }
+
+    [Parameter]
+    public string? FeedbackMessage { get; set; }
+
+    private string QuantityInputId => $"qty-{Product.Id}";
+
+    protected override void OnParametersSet()
+    {
+        if (!string.Equals(_lastProductId, Product.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            _lastProductId = Product.Id;
+            SetQuantity(1);
+        }
+    }
+
+    private void SetQuantity(int value)
+    {
+        _quantity = Math.Clamp(value, 1, Cart.MaxQuantityPerItem);
+        _quantityText = _quantity.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private void HandleQuantityChange(ChangeEventArgs args)
+    {
+        var raw = args.Value?.ToString()?.Trim();
+        if (int.TryParse(raw, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+        {
+            SetQuantity(parsed);
+        }
+        else
+        {
+            _quantityText = string.Empty;
+            _quantityText = _quantity.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+    }
+
+    private void DecrementQuantity()
+    {
+        if (_quantity > 1)
+        {
+            SetQuantity(_quantity - 1);
+        }
+    }
+
+    private void IncrementQuantity()
+    {
+        if (_quantity < Cart.MaxQuantityPerItem)
+        {
+            SetQuantity(_quantity + 1);
+        }
+    }
+
+    private async Task HandleAddClickAsync()
+    {
+        var selectedQuantity = Math.Clamp(_quantity, 1, Cart.MaxQuantityPerItem);
+        SetQuantity(1);
+        await OnAddToCart.InvokeAsync((Product.Id, selectedQuantity));
+    }
+}
+<!-- FIN SPEC-003 -->

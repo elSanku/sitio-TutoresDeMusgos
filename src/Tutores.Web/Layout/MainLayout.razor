@@ -1,5 +1,11 @@
 ﻿<!-- INI SPEC-001 -->
 @inherits LayoutComponentBase
+<!-- INI SPEC-003 -->
+@implements IDisposable
+@inject CartStateService CartState
+@inject CatalogService CatalogService
+@inject NavigationManager Navigation
+<!-- FIN SPEC-003 -->
 
 <div class="app-shell">
     <a class="skip-link" href="#contenido-principal">Ir al contenido principal</a>
@@ -22,7 +28,20 @@
                 </ul>
             </nav>
 
-            <a class="btn-quote" href="/productos">Cotizar (0)</a>
+            <!-- INI SPEC-003 -->
+            @if (IsProductsRoute())
+            {
+                <a id="header-cart-trigger"
+                   class="btn-quote"
+                   href="/productos"
+                   @onclick="HandleCartClick"
+                   @onclick:preventDefault="true">Cotizar (@CartState.TotalUnits)</a>
+            }
+            else
+            {
+                <a id="header-cart-trigger" class="btn-quote" href="/productos">Cotizar (@CartState.TotalUnits)</a>
+            }
+            <!-- FIN SPEC-003 -->
         </div>
     </header>
 
@@ -45,5 +64,50 @@
 
 @code {
     private static readonly SiteConfig Config = new();
+
+    //INI SPEC-003
+    protected override void OnInitialized()
+    {
+        CartState.OnChange += HandleCartChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            await CartState.EnsureInitializedAsync(CatalogService);
+        }
+        catch (ObjectDisposedException)
+        {
+            // Componente desmontado durante la navegación inicial.
+        }
+    }
+
+    private void HandleCartChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void HandleCartClick() => CartState.RequestOpenCart();
+
+    private bool IsProductsRoute()
+    {
+        var relativePath = Navigation.ToBaseRelativePath(Navigation.Uri);
+        var queryOrHashIndex = relativePath.IndexOfAny(['?', '#']);
+        if (queryOrHashIndex >= 0)
+        {
+            relativePath = relativePath[..queryOrHashIndex];
+        }
+
+        return string.Equals(relativePath.Trim('/'), "productos", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public void Dispose()
+    {
+        CartState.OnChange -= HandleCartChanged;
+    }
+    //FIN SPEC-003
 }
 <!-- FIN SPEC-001 -->
