@@ -21,5 +21,8 @@ builder.Services.AddScoped<ICartStorage, LocalStorageCartAdapter>();
 builder.Services.AddScoped<ICheckoutGateway, WhatsAppCheckoutGateway>();
 builder.Services.AddScoped<CartStateService>();
 //FIN SPEC-003
+//INI SPEC-004
+builder.Services.AddScoped<IContactGateway, NetlifyContactGateway>();
+//FIN SPEC-004
 
 await builder.Build().RunAsync();

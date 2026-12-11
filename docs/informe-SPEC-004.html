@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informe Técnico — SPEC-004: Contacto, Netlify Forms, 404 y Guía V1</title>
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --surface: #fcfbf7;
+      --surface-alt: #eae3d5;
+      --text: #182a1e;
+      --muted: #4a584d;
+      --border: #d3cbb8;
+      --accent: #b85d3b;
+      --forest: #112217;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    main {
+      max-width: 920px;
+      margin: 2rem auto;
+      padding: 2.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    header {
+      background: var(--forest);
+      color: #f4efe6;
+      padding: 1.75rem;
+      border-radius: 8px;
+      margin-bottom: 2rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.7rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+    h1 { margin: 0.65rem 0 0.35rem; font-size: 1.75rem; line-height: 1.2; }
+    h2 {
+      margin-top: 2rem;
+      font-size: 1.25rem;
+      color: var(--text);
+      border-bottom: 2px solid var(--surface-alt);
+      padding-bottom: 0.35rem;
+    }
+    .meta { color: #d3cbb8; font-size: 0.92rem; margin: 0; }
+    .meta code { background: rgba(255,255,255,0.12); color: #ffffff; }
+    .tip {
+      background: var(--surface-alt);
+      border-left: 4px solid var(--accent);
+      padding: 0.85rem 1rem;
+      border-radius: 0 6px 6px 0;
+      margin: 1rem 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+      font-size: 0.94rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.7rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: var(--surface-alt); font-weight: 600; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--surface-alt);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-size: 0.88em;
+    }
+    pre {
+      background: var(--forest);
+      color: #f4efe6;
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.9rem;
+    }
+    @media (max-width: 640px) {
+      main { margin: 0; border-radius: 0; padding: 1.25rem; border: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="badge">SPEC-004 · Cierre V1 e Informe Didáctico</span>
+      <h1>Contacto (<code>/contacto</code>), Netlify Forms, 404 y Guía de Arquitectura</h1>
+      <p class="meta">
+        Spec: <code>specs/004-contacto-netlify-forms/spec.md</code> · Reglas cubiertas:
+        <code>RN-05</code>, <code>CA-04</code>, <code>P1</code>–<code>P3</code>, <code>CA-13</code>–<code>CA-15</code>
+      </p>
+    </header>
+
+    <section>
+      <h2>1. Qué se construyó en esta fase</h2>
+      <p>
+        Se implementó el formulario de contacto conectado a <strong>Netlify Forms</strong> (con respaldo automático hacia WhatsApp cuando falla o corre en local), el estado de éxito animado con hojitas brotando sobre el tutor feliz, los accesos directos a WhatsApp e Instagram, y la página <strong>404 personalizada</strong> con el tutor de musgo triste.
+      </p>
+    </section>
+
+    <section>
+      <h2>2. Qué Revisar en el Código y Por Qué Elegimos Estas Opciones</h2>
+      <div class="tip">
+        <strong>Guía rápida para explicar y defender tu arquitectura:</strong>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Qué revisar (Archivo)</th>
+            <th>Por qué se diseñó así</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>src/Tutores.Domain/Tutores.Domain.csproj</code></td>
+            <td><strong>Dominio 100% puro:</strong> Cero dependencias a Blazor, DOM o red. Permite <code>103</code> pruebas xUnit en ~150 ms y reutilizar las mismas reglas cuando en V2 agregues <code>Tutores.Api</code> (ASP.NET Core + Dapper + SQL Server).</td>
+          </tr>
+          <tr>
+            <td><code>wwwroot/index.html</code> + <code>NetlifyContactGateway.cs</code></td>
+            <td><strong>Netlify Forms en SPA:</strong> El bot de Netlify solo lee HTML estático al compilar; por eso declaramos el <code>&lt;form hidden data-netlify="true"&gt;</code> en <code>index.html</code> y enviamos vía <code>HttpClient</code> detectando respuestas SPA (<code>id="app"</code>) o <code>localhost</code> para no dar falsos positivos.</td>
+          </tr>
+          <tr>
+            <td><code>Infrastructure/ICartStorage.cs</code>, <code>ICheckoutGateway.cs</code>, <code>IContactGateway.cs</code></td>
+            <td><strong>Desacoplamiento V1 a V2:</strong> Las vistas dependen de interfaces, no de <code>localStorage</code> ni de Netlify. Cambiar a Webpay/Mercado Pago o a una API de correos en V2 no requiere reescribir las páginas Razor.</td>
+          </tr>
+          <tr>
+            <td><code>Formatting/ClpFormatter.cs</code></td>
+            <td><strong>Independencia de locale:</strong> Fija separador <code>.</code> y <code>0</code> decimales sin depender de <code>CultureInfo.CurrentCulture</code>, evitando que teléfonos en inglés muestren montos mal formateados.</td>
+          </tr>
+          <tr>
+            <td><code>Pages/NotFound.razor</code> + <code>wwwroot/css/app.css</code></td>
+            <td><strong>Rutas multinivel y CSS sin Bootstrap:</strong> <code>&lt;base href="/" /&gt;</code> asegura que <code>tutor-triste-404.webp</code> cargue en rutas profundas (<code>/a/b/c</code>), y evitar Bootstrap reduce peso y respeta <code>DESIGN.md</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>3. Resumen de Archivos de `SPEC-004`</h2>
+      <ul>
+        <li><strong>Dominio:</strong> <code>ContactForm.cs</code>, <code>WhatsAppContactBuilder.cs</code>, <code>SiteConfig.cs</code> (<code>GetInstagramUrl</code>, <code>GetDirectWhatsAppUrl</code>).</li>
+        <li><strong>Infraestructura:</strong> <code>IContactGateway.cs</code>, <code>NetlifyContactGateway.cs</code>, registro en <code>Program.cs</code>.</li>
+        <li><strong>Vistas y Activos:</strong> <code>Contacto.razor</code>, <code>NotFound.razor</code>, <code>tutor-triste-404.webp</code>, <code>tutor-feliz-exito.webp</code>, <code>app.css</code>.</li>
+        <li><strong>Pruebas:</strong> <code>tests/Tutores.Domain.Tests/ContactFormTests.cs</code> (37 pruebas nuevas; total <code>103/103</code>).</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>4. Cómo Verificar Toda la V1</h2>
+      <pre>dotnet build --no-restore
+dotnet test --no-restore --no-build
+dotnet publish src/Tutores.Web/Tutores.Web.csproj -c Release -o dist
+dotnet run --project src/Tutores.Web/Tutores.Web.csproj</pre>
+      <p>
+        Resultado verificado: <strong>0 errores, 0 advertencias</strong>, <strong>103/103 pruebas xUnit en verde</strong>, <code>dist/</code> limpio e inspección visual en vivo con Chrome DevTools en <code>/</code>, <code>/productos</code>, <code>/contacto</code> y <code>/nivel/que/no/existe</code> (404).
+      </p>
+    </section>
+  </main>
+</body>
+</html>

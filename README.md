@@ -9,7 +9,7 @@ Sitio web comercial, catálogo interactivo y cotizador directo por WhatsApp para
 * **Lenguaje / Runtime:** C# / .NET 10 LTS
 * **Frontend (V1):** Blazor WebAssembly Standalone (compilado a archivos estáticos, sin Bootstrap ni librerías UI genéricas)
 * **Diseño y UI:** CSS nativo gobernado por [`DESIGN.md`](DESIGN.md) y [`docs/design-reference.jpg`](docs/design-reference.jpg) (Mobile-First, WCAG AA)
-* **Pruebas:** xUnit (`48` pruebas unitarias deterministas sobre la capa de dominio)
+* **Pruebas:** xUnit (`103` pruebas unitarias deterministas sobre la capa de dominio)
 * **Despliegue y Formularios:** Netlify + Netlify Forms (`netlify.toml`)
 * **Escalamiento V2 (planificado):** ASP.NET Core Minimal API + Dapper + SQL Server / Azure SQL + pasarela de pagos Chile
 
@@ -60,6 +60,6 @@ dotnet publish src/Tutores.Web/Tutores.Web.csproj -c Release -o dist
 ## Estado SDD (Fases V1)
 
 * **`SPEC-001` — Fundación .NET 10, Dominio y Catálogo Base:** Implementada y validada (`48/48` pruebas en verde). Ver [`docs/informe-SPEC-001.html`](docs/informe-SPEC-001.html).
-* **`SPEC-002` — Vista Principal (`/` - Home):** Pendiente.
-* **`SPEC-003` — Catálogo (`/productos`) + Carrito `localStorage` y Checkout WhatsApp:** Pendiente.
-* **`SPEC-004` — Contacto (`/contacto`) con Netlify Forms y Validación Final:** Pendiente.
+* **`SPEC-002` — Vista Principal (`/` - Home):** Implementada y validada. Ver [`docs/informe-SPEC-002.html`](docs/informe-SPEC-002.html).
+* **`SPEC-003` — Catálogo (`/productos`) + Carrito `localStorage` y Checkout WhatsApp:** Implementada y validada. Ver [`docs/informe-SPEC-003.html`](docs/informe-SPEC-003.html).
+* **`SPEC-004` — Contacto (`/contacto`), Netlify Forms y Página 404:** Implementada y validada (`103/103` pruebas totales en verde). Ver [`docs/informe-SPEC-004.html`](docs/informe-SPEC-004.html).

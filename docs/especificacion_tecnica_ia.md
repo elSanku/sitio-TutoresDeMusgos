@@ -75,6 +75,7 @@
 | `/` | Público | Home: Hero, 3 diferenciadores, guía de uso/cuidado, vista previa de catálogo y CTA hacia `/productos`. |
 | `/productos` | Público | Catálogo completo con selector de cantidad, carrito/cotizador dinámico (`localStorage`) y checkout WhatsApp. |
 | `/contacto` | Público | Formulario Netlify Forms (`netlify-honeypot`), botón WhatsApp, enlace Instagram y cobertura en Santiago. |
+| *(Cualquier otra ruta / 404)* | Público | Página 404 personalizada con ilustración de tutor de musgo triste y botón para volver a `/`. |
 
 ---
 
@@ -98,9 +99,9 @@
 3. **Fase 3 (`SPEC-003`) — Vista Catálogo (`/productos`) + Carrito y Checkout WhatsApp:**
    * Alcance: Tarjetas de producto con especificaciones técnicas, adaptador `localStorage` vía JSInterop, drawer/panel de carrito ergonómico en móvil y formulario de cierre hacia `wa.me`.
    * **DoD:** Flujo completo probado en xUnit y verificado en navegador móvil/escritorio.
-4. **Fase 4 (`SPEC-004`) — Vista Contacto (`/contacto`) y Validación Final V1:**
-   * Alcance: Formulario Netlify Forms (placeholder oculto en `index.html` + envío por `HttpClient`), estado de confirmación, enlaces directos (WhatsApp, Instagram, cobertura Santiago) y verificación integral de build/SEO/accesibilidad.
-   * **DoD:** Las 3 vistas listas para despliegue continuo en Netlify.
+4. **Fase 4 (`SPEC-004`) — Vista Contacto (`/contacto`), Página 404 y Validación Final V1:**
+   * Alcance: Formulario Netlify Forms (placeholder oculto en `index.html` + envío por `HttpClient` con detección de entorno local), estado de confirmación con tutor feliz animado, enlaces directos (WhatsApp, Instagram, cobertura Santiago), página 404 personalizada y verificación integral de las 3 vistas/SEO/accesibilidad.
+   * **DoD:** Las 3 vistas + 404 listas para despliegue continuo en Netlify.
 
 ---
 

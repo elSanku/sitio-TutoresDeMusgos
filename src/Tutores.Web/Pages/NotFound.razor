@@ -3,15 +3,26 @@
 @layout MainLayout
 
 <PageTitle>Página no encontrada | Musgo Vivo</PageTitle>
+<!-- FIN SPEC-001 -->
 
-<section class="spec-placeholder" aria-labelledby="not-found-titulo">
-    <p class="spec-label">Error 404</p>
-    <h1 id="not-found-titulo">Página no encontrada</h1>
-    <p class="spec-lead">
-        La ruta solicitada no existe o fue movida dentro del sitio.
-    </p>
-    <div class="action-row">
-        <a class="btn-primary" href="/">Volver al inicio</a>
+<!-- INI SPEC-004 -->
+<section class="not-found-section" aria-labelledby="not-found-titulo">
+    <div class="not-found-inner">
+        <p class="not-found-code">ERROR 404</p>
+        <div class="not-found-media">
+            <img src="images/tutor-triste-404.webp"
+                 width="400"
+                 height="400"
+                 alt="Tutor de musgo Sphagnum con expresión triste porque la página no fue encontrada" />
+        </div>
+        <h1 id="not-found-titulo" class="not-found-title">No fue posible establecer raíces aquí</h1>
+        <p class="not-found-lead">
+            La ruta que buscas no existe o cambió de lugar. Vuelve al inicio o explora nuestras medidas de tutores disponibles.
+        </p>
+        <div class="not-found-actions">
+            <a class="btn-primary not-found-primary" href="/">Volver al inicio</a>
+            <a class="not-found-secondary" href="/productos">Ver catálogo de tutores</a>
+        </div>
     </div>
 </section>
-<!-- FIN SPEC-001 -->
+<!-- FIN SPEC-004 -->

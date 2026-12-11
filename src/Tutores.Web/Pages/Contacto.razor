@@ -1,17 +1,422 @@
 <!-- INI SPEC-001 -->
 @page "/contacto"
+<!-- FIN SPEC-001 -->
+<!-- INI SPEC-004 -->
+@implements IDisposable
+@using Tutores.Domain.Checkout
+@using Tutores.Web.Infrastructure
+@inject IContactGateway ContactGateway
 
 <PageTitle>Contacto | Musgo Vivo</PageTitle>
 
-<section class="spec-placeholder" aria-labelledby="contacto-titulo">
-    <p class="spec-label">Vista base · SPEC-004 en preparación</p>
-    <h1 id="contacto-titulo">Contacto y pedidos especiales</h1>
-    <p class="spec-lead">
-        El formulario de contacto con envío por Netlify Forms y los accesos directos a WhatsApp e Instagram se implementan en SPEC-004.
-    </p>
-    <div class="action-row">
-        <a class="btn-secondary" href="/">Volver al inicio</a>
-        <a class="btn-secondary" href="/productos">Ver catálogo</a>
+<section class="contact-page" aria-labelledby="contacto-titulo">
+    <header class="contact-header">
+        <p class="section-eyebrow">Contacto y pedidos</p>
+        <h1 id="contacto-titulo">Conversemos sobre tus plantas</h1>
+        <p class="contact-lead">
+            Escríbenos si tienes dudas sobre medidas, necesitas un pedido especial o cotizas compra mayorista para viveros en Santiago.
+        </p>
+    </header>
+
+    <div class="contact-layout">
+        <div class="contact-form-card">
+            @if (_isSubmittedSuccess)
+            {
+                <section class="contact-success" role="status" aria-live="polite" aria-labelledby="contact-success-title">
+                    <div class="contact-success-stage">
+                        <img src="images/tutor-feliz-exito.webp"
+                             width="300"
+                             height="400"
+                             alt="Tutor de musgo Sphagnum sonriente celebrando el envío exitoso de tu consulta" />
+
+                        <svg class="sprout-leaf sprout-leaf--left" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                            <path d="M29 31C20 30 11 22 10 9C22 10 30 19 29 31Z" fill="#2F5D3A" />
+                            <path d="M29 31C22 24 16 17 11 10" stroke="#F6F3EC" stroke-width="1.8" stroke-linecap="round" />
+                        </svg>
+                        <svg class="sprout-leaf sprout-leaf--top" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                            <path d="M20 33C13 24 14 13 22 6C28 14 27 25 20 33Z" fill="#2F5D3A" />
+                            <path d="M20 32C20 23 20 15 22 8" stroke="#F6F3EC" stroke-width="1.8" stroke-linecap="round" />
+                        </svg>
+                        <svg class="sprout-leaf sprout-leaf--right" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                            <path d="M11 31C10 19 18 10 30 9C29 22 20 30 11 31Z" fill="#2F5D3A" />
+                            <path d="M11 31C18 24 24 17 29 10" stroke="#F6F3EC" stroke-width="1.8" stroke-linecap="round" />
+                        </svg>
+                    </div>
+
+                    <h2 id="contact-success-title" class="contact-success-title">Recibimos tu consulta</h2>
+                    <p class="contact-success-text">
+                        Gracias por escribirnos. Revisaremos tu mensaje y te responderemos a la brevedad para orientarte con tus tutores de musgo <em>Sphagnum</em>.
+                    </p>
+
+                    <div class="contact-success-actions">
+                        <button type="button" class="btn-primary contact-reset-btn" @onclick="ResetForm">
+                            Enviar otra consulta
+                        </button>
+                        <a class="btn-secondary" href="/">Volver al inicio</a>
+                        <a class="contact-inline-link" href="/productos">Ver catálogo</a>
+                    </div>
+                </section>
+            }
+            else
+            {
+                <form name="contacto"
+                      method="POST"
+                      data-netlify="true"
+                      netlify-honeypot="bot-field"
+                      novalidate
+                      class="contact-form"
+                      @onsubmit="HandleSubmitAsync"
+                      @onsubmit:preventDefault="true">
+                    <input type="hidden" name="form-name" value="contacto" />
+
+                    <p class="sr-only" aria-hidden="true">
+                        <label>
+                            No llenar si eres humano
+                            <input name="bot-field" tabindex="-1" autocomplete="off" @bind="_form.BotField" />
+                        </label>
+                    </p>
+
+                    <div class="form-field">
+                        <label for="contact-name">
+                            Nombre <span class="required-mark" aria-hidden="true">*</span>
+                        </label>
+                        <input @ref="_nameInput"
+                               id="contact-name"
+                               name="nombre"
+                               type="text"
+                               maxlength="@ContactForm.MaxNameLength"
+                               autocomplete="name"
+                               aria-required="true"
+                               value="@_form.Name"
+                               @oninput="HandleNameInput"
+                               aria-invalid="@(_validation.NameError is not null ? "true" : null)"
+                               aria-describedby="@(_validation.NameError is not null ? "contact-name-error" : null)" />
+                        @if (_validation.NameError is not null)
+                        {
+                            <p id="contact-name-error" class="field-error" role="alert">@_validation.NameError</p>
+                        }
+                    </div>
+
+                    <div class="form-field">
+                        <label for="contact-email">
+                            Email <span class="required-mark" aria-hidden="true">*</span>
+                        </label>
+                        <input @ref="_emailInput"
+                               id="contact-email"
+                               name="email"
+                               type="email"
+                               maxlength="@ContactForm.MaxEmailLength"
+                               autocomplete="email"
+                               inputmode="email"
+                               placeholder="nombre@dominio.cl"
+                               aria-required="true"
+                               value="@_form.Email"
+                               @oninput="HandleEmailInput"
+                               aria-invalid="@(_validation.EmailError is not null ? "true" : null)"
+                               aria-describedby="@(_validation.EmailError is not null ? "contact-email-error" : null)" />
+                        @if (_validation.EmailError is not null)
+                        {
+                            <p id="contact-email-error" class="field-error" role="alert">@_validation.EmailError</p>
+                        }
+                    </div>
+
+                    <div class="form-field">
+                        <label for="contact-phone">
+                            Teléfono <span class="required-mark" aria-hidden="true">*</span>
+                        </label>
+                        <input @ref="_phoneInput"
+                               id="contact-phone"
+                               name="telefono"
+                               type="tel"
+                               maxlength="@ContactForm.MaxPhoneLength"
+                               autocomplete="tel"
+                               inputmode="tel"
+                               placeholder="+56 9 1234 5678"
+                               aria-required="true"
+                               value="@_form.Phone"
+                               @oninput="HandlePhoneInput"
+                               aria-invalid="@(_validation.PhoneError is not null ? "true" : null)"
+                               aria-describedby="@(_validation.PhoneError is not null ? "contact-phone-error" : null)" />
+                        @if (_validation.PhoneError is not null)
+                        {
+                            <p id="contact-phone-error" class="field-error" role="alert">@_validation.PhoneError</p>
+                        }
+                    </div>
+
+                    <div class="form-field">
+                        <label for="contact-subject">
+                            Motivo <span class="required-mark" aria-hidden="true">*</span>
+                        </label>
+                        <select @ref="_subjectSelect"
+                                id="contact-subject"
+                                name="motivo"
+                                aria-required="true"
+                                value="@_form.Subject"
+                                @onchange="HandleSubjectChange"
+                                aria-invalid="@(_validation.SubjectError is not null ? "true" : null)"
+                                aria-describedby="@(_validation.SubjectError is not null ? "contact-subject-error" : null)">
+                            @foreach (var subject in ContactSubjects.All)
+                            {
+                                <option value="@subject">@subject</option>
+                            }
+                        </select>
+                        @if (_validation.SubjectError is not null)
+                        {
+                            <p id="contact-subject-error" class="field-error" role="alert">@_validation.SubjectError</p>
+                        }
+                    </div>
+
+                    <div class="form-field">
+                        <label for="contact-message">
+                            Mensaje <span class="required-mark" aria-hidden="true">*</span>
+                        </label>
+                        <textarea @ref="_messageInput"
+                                  id="contact-message"
+                                  name="mensaje"
+                                  rows="4"
+                                  maxlength="@ContactForm.MaxMessageLength"
+                                  placeholder="Cuéntanos qué medida necesitas, cuántas unidades o qué planta quieres entutorar"
+                                  aria-required="true"
+                                  value="@_form.Message"
+                                  @oninput="HandleMessageInput"
+                                  aria-invalid="@(_validation.MessageError is not null ? "true" : null)"
+                                  aria-describedby="@(_validation.MessageError is not null ? "contact-message-error" : null)"></textarea>
+                        @if (_validation.MessageError is not null)
+                        {
+                            <p id="contact-message-error" class="field-error" role="alert">@_validation.MessageError</p>
+                        }
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(_submitErrorMessage))
+                    {
+                        <div class="contact-error-box" role="alert">
+                            <p class="contact-error-text">@_submitErrorMessage</p>
+                            <div class="contact-error-actions">
+                                <button type="button"
+                                        class="btn-secondary contact-retry-btn"
+                                        disabled="@_isSubmitting"
+                                        @onclick="HandleSubmitAsync">Reintentar</button>
+                                @if (!string.IsNullOrEmpty(_fallbackWhatsAppUrl))
+                                {
+                                    <a href="@_fallbackWhatsAppUrl"
+                                       target="_blank"
+                                       rel="noopener noreferrer"
+                                       class="btn-whatsapp-fallback">Enviar por WhatsApp</a>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    <button type="submit"
+                            class="btn-primary contact-submit-btn"
+                            disabled="@_isSubmitting">
+                        @(_isSubmitting ? "Enviando consulta..." : "Enviar consulta")
+                    </button>
+                </form>
+            }
+        </div>
+
+        <aside class="contact-aside" aria-labelledby="contact-direct-title">
+            <h2 id="contact-direct-title" class="contact-aside-title">Atención directa</h2>
+            <p class="contact-aside-lead">
+                Si prefieres coordinar al instante por mensaje o revisar fotos reales de nuestras plantas y tutores:
+            </p>
+
+            <div class="contact-direct-actions">
+                <a href="@_siteConfig.GetDirectWhatsAppUrl()"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="btn-whatsapp-fallback contact-whatsapp-btn">
+                    Escribir por WhatsApp
+                </a>
+
+                <a href="@_siteConfig.GetInstagramUrl()"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="contact-instagram-link">
+                    Instagram @_siteConfig.InstagramHandle
+                </a>
+            </div>
+
+            <div class="contact-coverage">
+                <p class="contact-coverage-label">Cobertura de entregas</p>
+                <p class="contact-coverage-text">
+                    Entregas en el Gran Santiago a coordinar por WhatsApp (próximamente envíos a regiones)
+                </p>
+            </div>
+        </aside>
     </div>
 </section>
-<!-- FIN SPEC-001 -->
+
+@code {
+    private static readonly SiteConfig _siteConfig = new();
+
+    private readonly CancellationTokenSource _cts = new();
+    private ContactForm _form = new();
+    private ContactValidationResult _validation = new();
+    private bool _isSubmitting;
+    private bool _isSubmittedSuccess;
+    private string? _submitErrorMessage;
+    private string? _fallbackWhatsAppUrl;
+
+    private ElementReference _nameInput;
+    private ElementReference _emailInput;
+    private ElementReference _phoneInput;
+    private ElementReference _subjectSelect;
+    private ElementReference _messageInput;
+
+    private void ClearSubmitError()
+    {
+        _submitErrorMessage = null;
+        _fallbackWhatsAppUrl = null;
+    }
+
+    private void HandleNameInput(ChangeEventArgs args)
+    {
+        _form.Name = args.Value?.ToString() ?? string.Empty;
+        ClearSubmitError();
+        if (_validation.NameError is not null)
+        {
+            _validation = _validation with { NameError = _form.Validate().NameError };
+        }
+    }
+
+    private void HandleEmailInput(ChangeEventArgs args)
+    {
+        _form.Email = args.Value?.ToString() ?? string.Empty;
+        ClearSubmitError();
+        if (_validation.EmailError is not null)
+        {
+            _validation = _validation with { EmailError = _form.Validate().EmailError };
+        }
+    }
+
+    private void HandlePhoneInput(ChangeEventArgs args)
+    {
+        _form.Phone = args.Value?.ToString() ?? string.Empty;
+        ClearSubmitError();
+        if (_validation.PhoneError is not null)
+        {
+            _validation = _validation with { PhoneError = _form.Validate().PhoneError };
+        }
+    }
+
+    private void HandleSubjectChange(ChangeEventArgs args)
+    {
+        _form.Subject = args.Value?.ToString() ?? ContactSubjects.General;
+        ClearSubmitError();
+        if (_validation.SubjectError is not null)
+        {
+            _validation = _validation with { SubjectError = _form.Validate().SubjectError };
+        }
+    }
+
+    private void HandleMessageInput(ChangeEventArgs args)
+    {
+        _form.Message = args.Value?.ToString() ?? string.Empty;
+        ClearSubmitError();
+        if (_validation.MessageError is not null)
+        {
+            _validation = _validation with { MessageError = _form.Validate().MessageError };
+        }
+    }
+
+    private async Task HandleSubmitAsync()
+    {
+        if (_isSubmitting)
+        {
+            return;
+        }
+
+        _submitErrorMessage = null;
+        _fallbackWhatsAppUrl = null;
+
+        if (_form.IsSpamTrapTriggered)
+        {
+            return;
+        }
+
+        _validation = _form.Validate();
+        if (!_validation.IsValid)
+        {
+            await FocusFirstInvalidFieldAsync();
+            return;
+        }
+
+        _isSubmitting = true;
+        try
+        {
+            var result = await ContactGateway.SubmitAsync(_form, _cts.Token);
+            switch (result.Status)
+            {
+                case ContactSubmitStatus.Success:
+                    _isSubmittedSuccess = true;
+                    break;
+                case ContactSubmitStatus.SpamBlocked:
+                    // Descarte silencioso sin mostrar éxito real ni generar ruido visual.
+                    break;
+                default:
+                    _submitErrorMessage = string.IsNullOrWhiteSpace(result.ErrorMessage)
+                        ? "No pudimos enviar tu consulta en este momento. Puedes reintentar o escribirnos directo por WhatsApp."
+                        : result.ErrorMessage;
+                    _fallbackWhatsAppUrl = WhatsAppContactBuilder.BuildFallbackUrl(_form, _siteConfig);
+                    break;
+            }
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+        {
+            // Componente desmontado durante el envío.
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private async Task FocusFirstInvalidFieldAsync()
+    {
+        try
+        {
+            if (_validation.NameError is not null)
+            {
+                await _nameInput.FocusAsync();
+            }
+            else if (_validation.EmailError is not null)
+            {
+                await _emailInput.FocusAsync();
+            }
+            else if (_validation.PhoneError is not null)
+            {
+                await _phoneInput.FocusAsync();
+            }
+            else if (_validation.SubjectError is not null)
+            {
+                await _subjectSelect.FocusAsync();
+            }
+            else if (_validation.MessageError is not null)
+            {
+                await _messageInput.FocusAsync();
+            }
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or OperationCanceledException)
+        {
+            // El foco programático es una mejora progresiva si el elemento aún no está disponible.
+        }
+    }
+
+    private void ResetForm()
+    {
+        _form = new ContactForm();
+        _validation = new ContactValidationResult();
+        _isSubmittedSuccess = false;
+        _submitErrorMessage = null;
+        _fallbackWhatsAppUrl = null;
+    }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
+}
+<!-- FIN SPEC-004 -->
