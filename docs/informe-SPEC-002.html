@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informe Técnico — SPEC-002: Vista Principal (/ - Home)</title>
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --surface: #fcfbf7;
+      --surface-alt: #eae3d5;
+      --text: #182a1e;
+      --muted: #4a584d;
+      --border: #d3cbb8;
+      --accent: #b85d3b;
+      --forest: #112217;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    main {
+      max-width: 920px;
+      margin: 2rem auto;
+      padding: 2.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    header {
+      background: var(--forest);
+      color: #f4efe6;
+      padding: 1.75rem;
+      border-radius: 8px;
+      margin-bottom: 2rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.7rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+    h1 { margin: 0.65rem 0 0.35rem; font-size: 1.75rem; line-height: 1.2; }
+    h2 {
+      margin-top: 2rem;
+      font-size: 1.25rem;
+      color: var(--text);
+      border-bottom: 2px solid var(--surface-alt);
+      padding-bottom: 0.35rem;
+    }
+    .meta { color: #d3cbb8; font-size: 0.92rem; margin: 0; }
+    .meta code { background: rgba(255,255,255,0.12); color: #ffffff; }
+    .tip {
+      background: var(--surface-alt);
+      border-left: 4px solid var(--accent);
+      padding: 0.85rem 1rem;
+      border-radius: 0 6px 6px 0;
+      margin: 1rem 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+      font-size: 0.94rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.7rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: var(--surface-alt); font-weight: 600; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--surface-alt);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-size: 0.88em;
+    }
+    pre {
+      background: var(--forest);
+      color: #f4efe6;
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.9rem;
+    }
+    @media (max-width: 640px) {
+      main { margin: 0; border-radius: 0; padding: 1.25rem; border: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="badge">SPEC-002 · Informe Técnico Didáctico</span>
+      <h1>Vista Principal (<code>/</code> - Home)</h1>
+      <p class="meta">
+        Spec: <code>specs/002-vista-home/spec.md</code> · Reglas cubiertas:
+        <code>RN-01</code>, <code>RN-02</code>, <code>RN-06</code>, <code>P1</code>, <code>P4</code>, <code>CA-05</code>–<code>CA-08</code>
+      </p>
+    </header>
+
+    <section>
+      <h2>1. Qué se construyó y cómo encaja en el sistema</h2>
+      <p>
+        Esta entrega implementa la portada comercial <code>/</code> siguiendo la dirección editorial de <code>DESIGN.md</code> (<code>ENERGY 3 / RHYTHM 3 / MOTION 2</code>) y la referencia visual <code>docs/design-reference.jpg</code>.
+      </p>
+      <div class="tip">
+        <strong>Para entenderlo fácil (Junior / Semi Senior):</strong> La portada no inventa precios ni duplica reglas: le pide el catálogo a <code>CatalogService</code>, valida los datos con <code>CatalogValidator</code> (de <code>Tutores.Domain</code>), filtra los tutores individuales con <code>CatalogQueries</code> y formatea cada precio con <code>ClpFormatter</code>. Si mañana cambias un precio en <code>products.json</code>, se actualiza automáticamente en la portada.
+      </div>
+    </section>
+
+    <section>
+      <h2>2. Mapa de Componentes y Archivos</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Capa / Módulo</th>
+            <th>Archivo(s)</th>
+            <th>Responsabilidad</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Dominio</strong></td>
+            <td><code>src/Tutores.Domain/Entities/Product.cs</code></td>
+            <td><code>CatalogQueries.GetIndividualTutorsByHeight</code>: filtra tutores individuales (<code>50</code>, <code>70</code>, <code>100</code> cm) ordenados por altura sin depender de <code>Featured</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Servicio Web</strong></td>
+            <td><code>src/Tutores.Web/Services/CatalogService.cs</code><br><code>Program.cs</code></td>
+            <td>Descarga <code>data/products.json</code>, valida con <code>CatalogValidator</code> y retorna <code>CatalogLoadResult</code> manejando errores HTTP/JSON sin romper la página.</td>
+          </tr>
+          <tr>
+            <td><strong>Activos WebP</strong></td>
+            <td><code>wwwroot/images/hero-monstera-tutor.webp</code><br><code>wwwroot/images/productos/*.webp</code></td>
+            <td>6 imágenes temporales optimizadas en formato WebP (<code>52 KB</code> a <code>93 KB</code>) listas para sustituir por fotos reales.</td>
+          </tr>
+          <tr>
+            <td><strong>Hero</strong></td>
+            <td><code>Components/Home/HeroSection.razor</code></td>
+            <td>Sección sobre <code>#112217</code> con titular editorial, imagen prioritaria (<code>fetchpriority="high"</code>) y CTA único hacia <code>/productos</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Anatomía y Comparativa</strong></td>
+            <td><code>Components/Home/AnatomyComparisonSection.razor</code></td>
+            <td>Diagrama SVG técnico accesible (<code>role="img"</code>, <code>&lt;title&gt;</code>, <code>&lt;desc&gt;</code>) + tabla comparativa frente al tutor común de fierro/madera.</td>
+          </tr>
+          <tr>
+            <td><strong>Guía de Uso</strong></td>
+            <td><code>Components/Home/CareGuideSection.razor</code></td>
+            <td>Dos pasos editoriales (<code>01</code> Hidratación anti-hidrofobia y <code>02</code> Anclaje directo en sustrato).</td>
+          </tr>
+          <tr>
+            <td><strong>Escala de Alturas</strong></td>
+            <td><code>Components/Home/HeightPreviewSection.razor</code><br><code>Pages/Home.razor</code></td>
+            <td>Vista previa proporcional (<code>50 / 70 / 100 cm</code>) con enlaces <code>/productos?destacado=&lt;slug&gt;</code>, skeleton estable sin saltos y fallback seguro.</td>
+          </tr>
+          <tr>
+            <td><strong>Pruebas</strong></td>
+            <td><code>tests/Tutores.Domain.Tests/CatalogValidatorTests.cs</code></td>
+            <td>3 nuevas pruebas xUnit <code>RN01_GetIndividualTutorsByHeight_*</code> (total <code>51/51</code> en verde).</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>3. Decisiones Técnicas Clave (El "Por Qué")</h2>
+      <ul>
+        <li><strong>Desacoplar la UI en 4 componentes pequeños:</strong> Facilita leer, probar y modificar cada sección sin tocar el resto de <code>Home.razor</code>.</li>
+        <li><strong>Carga cancelable y tolerante a fallos:</strong> <code>Home.razor</code> usa <code>CancellationTokenSource</code> e implementa <code>IAsyncDisposable</code> para cancelar peticiones si el usuario cambia de ruta rápido, y <code>HeightPreviewSection</code> muestra un estado de respaldo limpio si falla el JSON.</li>
+        <li><strong>Contraste WCAG AA y cero saltos de layout (CLS):</strong> Los botones terracota usan <code>1.1875rem</code> en negrita (<code>700</code>) y borde claro en foco/hover sobre fondo oscuro; todas las imágenes reservan proporción <code>3:4</code>.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>4. Cómo Verificar Esta Entrega</h2>
+      <pre>dotnet build --no-restore
+dotnet test --no-restore --no-build
+dotnet publish src/Tutores.Web/Tutores.Web.csproj -c Release -o dist
+dotnet run --project src/Tutores.Web/Tutores.Web.csproj</pre>
+      <p>
+        Resultado verificado: <strong>0 errores, 0 advertencias</strong>, <strong>51/51 pruebas xUnit en verde</strong>, publicación estática en <code>dist/</code> e inspección visual en vivo con Chrome DevTools sin desbordamiento horizontal y con todas las imágenes WebP cargando correctamente.
+      </p>
+    </section>
+  </main>
+</body>
+</html>

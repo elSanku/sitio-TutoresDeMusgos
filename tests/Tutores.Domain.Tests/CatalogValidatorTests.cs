@@ -257,3 +257,105 @@ public class CatalogValidatorTests
     }
 }
 //FIN SPEC-001
+
+//INI SPEC-002
+public class CatalogQueriesTests
+{
+    private static Product CreateTutor(string id, int heightCm, bool featured) => new()
+    {
+        Id = id,
+        Slug = $"{id}-slug",
+        Name = $"Tutor {heightCm} cm",
+        Category = ProductCategory.Tutor,
+        HeightCm = heightCm,
+        DiameterCm = 7,
+        MeshApertureMm = 12,
+        PriceClp = heightCm * 100,
+        Image = $"/images/productos/{id}.webp",
+        Alt = $"Tutor de {heightCm} cm.",
+        ShortDescription = $"Descripción {heightCm} cm.",
+        Featured = featured
+    };
+
+    private static Product CreatePack(string id, int heightCm, bool featured) => new()
+    {
+        Id = id,
+        Slug = $"{id}-slug",
+        Name = $"Pack {heightCm} cm",
+        Category = ProductCategory.Pack,
+        HeightCm = heightCm,
+        DiameterCm = 7,
+        MeshApertureMm = 12,
+        PriceClp = 15990,
+        Image = $"/images/productos/{id}.webp",
+        Alt = $"Pack de {heightCm} cm.",
+        ShortDescription = "Pack promocional.",
+        Featured = featured
+    };
+
+    [Fact]
+    [Trait("Requisito", "RF-4")]
+    [Trait("Regla", "RN-01")]
+    [Trait("Criterio", "CA-07")]
+    public void RN01_GetIndividualTutorsByHeight_DesordenadoConPacks_RetornaSoloTutoresOrdenadosAscendente()
+    {
+        var products = new[]
+        {
+            CreateTutor("tutor-100", 100, true),
+            CreatePack("pack-x2-70", 70, true),
+            CreateTutor("tutor-50", 50, false),
+            CreatePack("pack-x3-mix", 100, true),
+            CreateTutor("tutor-70", 70, true)
+        };
+
+        var result = CatalogQueries.GetIndividualTutorsByHeight(products);
+
+        Assert.Equal(3, result.Count);
+        Assert.All(result, p => Assert.Equal(ProductCategory.Tutor, p.Category));
+        Assert.Equal([50, 70, 100], result.Select(p => p.HeightCm).ToArray());
+        Assert.Equal(["tutor-50", "tutor-70", "tutor-100"], result.Select(p => p.Id).ToArray());
+    }
+
+    [Fact]
+    [Trait("Requisito", "RF-4")]
+    [Trait("Regla", "RN-01")]
+    [Trait("Criterio", "CA-07")]
+    public void RN01_GetIndividualTutorsByHeight_IndependienteDeFeatured_IncluyeDestacadosYNoDestacados()
+    {
+        var products = new[]
+        {
+            CreateTutor("tutor-50", 50, false),
+            CreateTutor("tutor-70", 70, false),
+            CreateTutor("tutor-100", 100, false)
+        };
+
+        var result = CatalogQueries.GetIndividualTutorsByHeight(products);
+
+        Assert.Equal(3, result.Count);
+        Assert.Equal([50, 70, 100], result.Select(p => p.HeightCm).ToArray());
+    }
+
+    [Fact]
+    [Trait("Requisito", "RF-4")]
+    [Trait("Regla", "RN-01")]
+    [Trait("Criterio", "CA-08")]
+    public void RN01_GetIndividualTutorsByHeight_ListaNulaVaciaOConElementosNulos_DescartaNulosYRetornaVacio()
+    {
+        Assert.Empty(CatalogQueries.GetIndividualTutorsByHeight(null));
+        Assert.Empty(CatalogQueries.GetIndividualTutorsByHeight([]));
+
+        var withNulls = new Product[]
+        {
+            null!,
+            CreatePack("pack-x2-70", 70, true),
+            CreateTutor("tutor-70", 70, false),
+            null!
+        };
+
+        var result = CatalogQueries.GetIndividualTutorsByHeight(withNulls);
+
+        var single = Assert.Single(result);
+        Assert.Equal("tutor-70", single.Id);
+    }
+}
+//FIN SPEC-002

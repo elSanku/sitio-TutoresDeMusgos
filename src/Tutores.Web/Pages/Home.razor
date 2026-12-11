@@ -1,17 +1,57 @@
-﻿<!-- INI SPEC-001 -->
+﻿<!-- INI SPEC-002 -->
 @page "/"
+@implements IAsyncDisposable
+@using Tutores.Domain.Entities
+@using Tutores.Web.Components.Home
+@using Tutores.Web.Services
+@inject CatalogService CatalogService
 
-<PageTitle>Inicio | Musgo Vivo</PageTitle>
+<PageTitle>Musgo Vivo | Tutores de Musgo Sphagnum en Santiago</PageTitle>
 
-<section class="spec-placeholder" aria-labelledby="home-titulo">
-    <p class="spec-label">Vista base · SPEC-002 en preparación</p>
-    <h1 id="home-titulo">Tutores de musgo Sphagnum en Santiago</h1>
-    <p class="spec-lead">
-        Soporte vertical autoportante de malla rígida sin varilla metálica y con tramo inferior de anclaje directo en sustrato. El diseño editorial completo de la portada, los diferenciadores técnicos y la guía de hidratación e instalación se implementan en SPEC-002.
-    </p>
-    <div class="action-row">
-        <a class="btn-primary" href="/productos">Ver catálogo</a>
-        <a class="btn-secondary" href="/contacto">Ir a contacto</a>
-    </div>
-</section>
-<!-- FIN SPEC-001 -->
+<HeroSection />
+<AnatomyComparisonSection />
+<CareGuideSection />
+<HeightPreviewSection IsLoading="_isLoading"
+                      LoadErrorMessage="@_loadErrorMessage"
+                      Tutors="_tutors" />
+
+@code {
+    private readonly CancellationTokenSource _cts = new();
+    private bool _isLoading = true;
+    private string? _loadErrorMessage;
+    private IReadOnlyList<Product> _tutors = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var result = await CatalogService.GetCatalogAsync(_cts.Token);
+            if (result.IsSuccess)
+            {
+                _tutors = CatalogQueries.GetIndividualTutorsByHeight(result.Products);
+                _loadErrorMessage = null;
+            }
+            else
+            {
+                _tutors = [];
+                _loadErrorMessage = result.ErrorMessage;
+            }
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+        {
+            // El componente se desmontó antes de completar la carga del catálogo.
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}
+<!-- FIN SPEC-002 -->

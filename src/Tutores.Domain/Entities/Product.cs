@@ -121,3 +121,25 @@ public static class CatalogValidator
     }
 }
 //FIN SPEC-001
+
+//INI SPEC-002
+public static class CatalogQueries
+{
+    /// <summary>
+    /// Retorna los tutores individuales del catálogo ordenados por altura ascendente,
+    /// excluyendo packs y elementos nulos sin depender de Featured.
+    /// </summary>
+    public static IReadOnlyList<Product> GetIndividualTutorsByHeight(IEnumerable<Product>? products)
+    {
+        if (products is null)
+        {
+            return [];
+        }
+
+        return products
+            .Where(static product => product is not null && product.Category == ProductCategory.Tutor)
+            .OrderBy(static product => product.HeightCm)
+            .ToArray();
+    }
+}
+//FIN SPEC-002

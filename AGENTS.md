@@ -25,6 +25,7 @@ Sitio web comercial, catálogo interactivo y cotizador directo por WhatsApp para
 - **Seguridad Web:** Sanitización/escape estricto de datos de usuario (Razor escapa por defecto y `Uri.EscapeDataString` para WhatsApp), y protección antispam `netlify-honeypot` en formularios.
 
 ## Forma de trabajar
+- **Orquestación Humano–IA (4 a 5 preguntas):** Antes de cerrar una nueva `spec.md` o tomar decisiones relevantes de diseño, negocio o arquitectura, formular al usuario **4 a 5 preguntas concretas** (con opciones recomendadas) para alinear criterios y decidir en conjunto el camino a seguir antes de avanzar.
 - Seguir estrictamente el flujo SDD por fases (`SPEC-001`…`SPEC-NNN`): `spec.md` → `clarify` → `plan.md` → `tasks.md` → `implement` (una sola tarea por turno) → `validate`.
 - No inventar reglas ni campos fuera de `docs/especificacion_tecnica_ia.md`; ante un vacío genuino, detenerse y consultar.
 - Antes de escribir UI de producción, contar con `DESIGN.md` aprobado (regla **Anti-Slop**).

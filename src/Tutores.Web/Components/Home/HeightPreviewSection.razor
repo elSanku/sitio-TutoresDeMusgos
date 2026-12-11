@@ -1,0 +1,114 @@
+<!-- INI SPEC-002 -->
+@using System.Globalization
+@using Tutores.Domain.Entities
+@using Tutores.Domain.Formatting
+
+<section class="height-preview-section" aria-labelledby="alturas-titulo">
+    <div class="height-preview-header">
+        <p class="section-eyebrow">Escala de alturas</p>
+        <h2 id="alturas-titulo" class="section-title">Elige la altura para tu trepadora</h2>
+        <p class="height-preview-lead">
+            Compara nuestras medidas individuales de musgo <em>Sphagnum</em> y selecciona una para revisar sus especificaciones técnicas y agregarla a tu cotización.
+        </p>
+    </div>
+
+    @if (IsLoading)
+    {
+        <div class="height-preview-loading" aria-busy="true" aria-live="polite">
+            <p class="height-state-message">Cargando medidas disponibles...</p>
+            <div class="height-skeleton-grid" aria-hidden="true">
+                <div class="height-skeleton-card height-skeleton-card--sm"></div>
+                <div class="height-skeleton-card height-skeleton-card--md"></div>
+                <div class="height-skeleton-card height-skeleton-card--lg"></div>
+            </div>
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(LoadErrorMessage) || Tutors.Count == 0)
+    {
+        <div class="height-preview-fallback" role="status">
+            <p class="height-state-message">
+                @(string.IsNullOrEmpty(LoadErrorMessage)
+                    ? "Por ahora no hay tutores individuales disponibles en la vista previa. Puedes revisar las medidas y packs directamente en el catálogo."
+                    : LoadErrorMessage)
+            </p>
+            <a href="/productos" class="btn-primary height-fallback-link">Ir al catálogo</a>
+        </div>
+    }
+    else
+    {
+        var maxHeight = GetMaxHeight(Tutors);
+
+        <ol class="height-scale-list">
+            @foreach (var tutor in Tutors)
+            {
+                <li @key="tutor.Id"
+                    class="height-card"
+                    style="@GetHeightScaleStyle(tutor, maxHeight)">
+                    <div class="height-card-visual">
+                        <div class="height-ruler" aria-hidden="true">
+                            <span class="height-ruler-label">@tutor.HeightCm cm</span>
+                            <div class="height-ruler-track">
+                                <span class="height-ruler-fill"></span>
+                            </div>
+                        </div>
+
+                        <div class="height-card-media">
+                            <img src="@tutor.Image"
+                                 alt="@tutor.Alt"
+                                 width="600"
+                                 height="800"
+                                 loading="lazy"
+                                 decoding="async" />
+                        </div>
+                    </div>
+
+                    <div class="height-card-body">
+                        <h3 class="height-card-title">@tutor.Name</h3>
+                        <p class="height-card-dims">@tutor.HeightCm cm · Ø @tutor.DiameterCm cm</p>
+                        <p class="height-card-price">@ClpFormatter.Format(tutor.PriceClp)</p>
+                        <a href="/productos?destacado=@Uri.EscapeDataString(tutor.Slug)"
+                           class="height-card-link">
+                            Ver medida <span class="sr-only">@tutor.Name</span>
+                        </a>
+                    </div>
+                </li>
+            }
+        </ol>
+
+        <div class="height-preview-footer">
+            <a href="/productos" class="height-packs-link">Ver packs y catálogo completo</a>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public bool IsLoading { get; set; }
+
+    [Parameter]
+    public string? LoadErrorMessage { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<Product> Tutors { get; set; } = [];
+
+    private static int GetMaxHeight(IReadOnlyList<Product> tutors)
+    {
+        var max = 0;
+        for (var i = 0; i < tutors.Count; i++)
+        {
+            if (tutors[i].HeightCm > max)
+            {
+                max = tutors[i].HeightCm;
+            }
+        }
+
+        return max > 0 ? max : 100;
+    }
+
+    private static string GetHeightScaleStyle(Product tutor, int maxHeight)
+    {
+        var ratio = Math.Clamp((double)tutor.HeightCm / maxHeight, 0.25, 1.0);
+        return $"--height-ratio: {ratio.ToString("0.###", CultureInfo.InvariantCulture)};";
+    }
+}
+<!-- FIN SPEC-002 -->
