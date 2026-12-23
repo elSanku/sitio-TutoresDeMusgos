@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informe Técnico — SPEC-006 | Musgo Vivo</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; color: #182A1E; background: #F6F3EC; max-width: 860px; margin: 2rem auto; padding: 0 1.25rem; }
+    h1, h2 { color: #112217; }
+    .meta { background: #EAE3D5; border-left: 4px solid #B85D3B; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1.5rem; }
+    code { background: #EAE3D5; padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.92em; }
+    li { margin-bottom: 0.6rem; }
+  </style>
+</head>
+<body>
+  <h1>Informe Técnico — SPEC-006: Correcciones Técnicas, Consolidación y Pulido Visual</h1>
+  <div class="meta">
+    <strong>Spec de referencia:</strong> <code>specs/006-correcciones-y-pulido/spec.md</code><br />
+    <strong>Estado:</strong> Implementada y validada (108/108 pruebas xUnit en verde)
+  </div>
+
+  <h2>1. Qué se corrigió y mejoró</h2>
+  <ol>
+    <li><strong>Legibilidad del Hero y Guía de Uso:</strong> Se restauró el degradado lateral izquierdo en <code>.hero-media::after</code>, se eliminó <code>border-color</code> huérfano, se retiró <code>ProductVideoPath</code> sin uso y se reemplazó el <code>background-clip: text</code> al 20% de opacidad en <code>CareGuideSection</code> por <code>data-reveal</code> accesible (WCAG AA).</li>
+    <li><strong>Diagrama Anatómico interactivo:</strong> Las tres zonas del SVG en <code>AnatomyComparisonSection.razor</code> usan <code>.anatomy-zone-group</code> e <code>.is-dimmed</code> con soporte de puntero y teclado sincronizado con la tabla comparativa.</li>
+    <li><strong>Sincronización de carrito e input:</strong> Cancelación segura de pulsos en <code>MainLayout.razor</code> con <code>CancellationTokenSource</code>, pulso activo en <code>.mobile-cart-bar</code> en <code>Productos.razor</code> y resincronización del <code>&lt;input&gt;</code> en <code>ProductCard.razor</code>.</li>
+    <li><strong>Consolidación de dominio y DI:</strong> <code>WhatsAppQuoteBuilder</code> reutiliza <code>SiteConfig.ExtractDigits</code>; <code>CheckoutForm</code> incorpora <code>ValidateFields()</code> y límites alineados con <code>ContactForm</code>; <code>CartPanel.razor</code> delega la validación al dominio; y <code>SiteConfig</code> se carga desde <code>wwwroot/appsettings.json</code> vía DI en <code>Program.cs</code>.</li>
+    <li><strong>Footer enriquecido:</strong> Accesos directos a WhatsApp e Instagram, cobertura en el Gran Santiago y horario referencial.</li>
+  </ol>
+
+  <h2>2. Verificación</h2>
+  <ul>
+    <li><code>dotnet build --no-restore</code>: 0 advertencias, 0 errores.</li>
+    <li><code>dotnet test --no-build</code>: 108/108 pruebas xUnit superadas.</li>
+  </ul>
+</body>
+</html>

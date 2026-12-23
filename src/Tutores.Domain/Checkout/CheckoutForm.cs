@@ -1,9 +1,57 @@
 //INI SPEC-001
 namespace Tutores.Domain.Checkout;
 
+//INI SPEC-006
+public sealed record CheckoutValidationResult(
+    string? CustomerNameError = null,
+    string? CommuneError = null,
+    string? PhoneError = null,
+    string? NotesError = null)
+{
+    public bool IsValid =>
+        string.IsNullOrEmpty(CustomerNameError) &&
+        string.IsNullOrEmpty(CommuneError) &&
+        string.IsNullOrEmpty(PhoneError) &&
+        string.IsNullOrEmpty(NotesError);
+
+    public IReadOnlyList<string> ToErrorList()
+    {
+        var errors = new List<string>(4);
+        if (!string.IsNullOrEmpty(CustomerNameError))
+        {
+            errors.Add(CustomerNameError);
+        }
+
+        if (!string.IsNullOrEmpty(CommuneError))
+        {
+            errors.Add(CommuneError);
+        }
+
+        if (!string.IsNullOrEmpty(PhoneError))
+        {
+            errors.Add(PhoneError);
+        }
+
+        if (!string.IsNullOrEmpty(NotesError))
+        {
+            errors.Add(NotesError);
+        }
+
+        return errors;
+    }
+}
+//FIN SPEC-006
+
 public sealed record CheckoutForm
 {
+    //INI SPEC-006
+    public const int MaxCustomerNameLength = 100;
+    public const int MaxCommuneLength = 80;
+    public const int MaxPhoneLength = 30;
     public const int MinPhoneDigits = 8;
+    public const int MaxPhoneDigits = 15;
+    public const int MaxNotesLength = 300;
+    //FIN SPEC-006
 
     public string CustomerName { get; set; } = string.Empty;
     public string Commune { get; set; } = string.Empty;
@@ -18,45 +66,69 @@ public sealed record CheckoutForm
         Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim()
     };
 
-    public IReadOnlyList<string> Validate()
+    //INI SPEC-006
+    public CheckoutValidationResult ValidateFields()
     {
         var normalized = Normalize();
-        var errors = new List<string>();
 
-        if (string.IsNullOrEmpty(normalized.CustomerName))
-        {
-            errors.Add("El nombre es obligatorio.");
-        }
-
-        if (string.IsNullOrEmpty(normalized.Commune))
-        {
-            errors.Add("La comuna es obligatoria.");
-        }
-
-        if (string.IsNullOrEmpty(normalized.Phone))
-        {
-            errors.Add("El teléfono o WhatsApp es obligatorio.");
-        }
-        else if (CountDigits(normalized.Phone) < MinPhoneDigits)
-        {
-            errors.Add($"El teléfono debe tener al menos {MinPhoneDigits} dígitos.");
-        }
-
-        return errors;
+        return new CheckoutValidationResult(
+            CustomerNameError: ValidateCustomerName(normalized.CustomerName),
+            CommuneError: ValidateCommune(normalized.Commune),
+            //INI SPEC-009
+            PhoneError: PhoneValidator.Validate(
+                normalized.Phone,
+                "El teléfono o WhatsApp es obligatorio.",
+                MaxPhoneLength,
+                MinPhoneDigits,
+                MaxPhoneDigits),
+            //FIN SPEC-009
+            NotesError: ValidateNotes(normalized.Notes));
     }
 
-    private static int CountDigits(string value)
+    public IReadOnlyList<string> Validate() => ValidateFields().ToErrorList();
+
+    private static string? ValidateCustomerName(string customerName)
     {
-        var count = 0;
-        foreach (var ch in value)
+        if (string.IsNullOrEmpty(customerName))
         {
-            if (char.IsDigit(ch))
-            {
-                count++;
-            }
+            return "El nombre es obligatorio.";
         }
 
-        return count;
+        if (customerName.Length > MaxCustomerNameLength)
+        {
+            return $"El nombre no puede superar los {MaxCustomerNameLength} caracteres.";
+        }
+
+        return null;
     }
+
+    private static string? ValidateCommune(string commune)
+    {
+        if (string.IsNullOrEmpty(commune))
+        {
+            return "La comuna es obligatoria.";
+        }
+
+        if (commune.Length > MaxCommuneLength)
+        {
+            return $"La comuna no puede superar los {MaxCommuneLength} caracteres.";
+        }
+
+        return null;
+    }
+
+    //INI SPEC-009: Validación telefónica unificada en PhoneValidator.
+    //FIN SPEC-009
+
+    private static string? ValidateNotes(string? notes)
+    {
+        if (!string.IsNullOrEmpty(notes) && notes.Length > MaxNotesLength)
+        {
+            return $"Las notas no pueden superar los {MaxNotesLength} caracteres.";
+        }
+
+        return null;
+    }
+    //FIN SPEC-006
 }
 //FIN SPEC-001

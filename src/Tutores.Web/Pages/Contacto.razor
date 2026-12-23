@@ -4,10 +4,27 @@
 <!-- INI SPEC-004 -->
 @implements IDisposable
 @using Tutores.Domain.Checkout
+<!-- INI SPEC-007 -->
+@using Tutores.Domain.Seo
+<!-- FIN SPEC-007 -->
 @using Tutores.Web.Infrastructure
 @inject IContactGateway ContactGateway
+<!-- INI SPEC-006 -->
+@inject Tutores.Domain.Configuration.SiteConfig Config
+<!-- FIN SPEC-006 -->
 
-<PageTitle>Contacto | Musgo Vivo</PageTitle>
+<!-- INI SPEC-007 -->
+<PageTitle>Contacto | @Config.BrandName</PageTitle>
+<HeadContent>
+    <meta name="description" content="Escríbenos para consultas sobre medidas, pedidos especiales o compras mayoristas de tutores de musgo Sphagnum en Santiago." />
+    <link rel="canonical" href="@SeoStructuredDataBuilder.BuildCanonicalUrl(Config, "/contacto")" />
+    <meta property="og:title" content="Contacto | @Config.BrandName" />
+    <meta property="og:description" content="Consultas sobre medidas, pedidos especiales o compras mayoristas de tutores de musgo Sphagnum en Santiago." />
+    <meta property="og:url" content="@SeoStructuredDataBuilder.BuildCanonicalUrl(Config, "/contacto")" />
+    <meta name="twitter:title" content="Contacto | @Config.BrandName" />
+    <meta name="twitter:description" content="Consultas sobre medidas, pedidos especiales o compras mayoristas en Santiago." />
+</HeadContent>
+<!-- FIN SPEC-007 -->
 
 <section class="contact-page" aria-labelledby="contacto-titulo">
     <header class="contact-header">
@@ -223,18 +240,18 @@
             </p>
 
             <div class="contact-direct-actions">
-                <a href="@_siteConfig.GetDirectWhatsAppUrl()"
+                <a href="@Config.GetDirectWhatsAppUrl()"
                    target="_blank"
                    rel="noopener noreferrer"
                    class="btn-whatsapp-fallback contact-whatsapp-btn">
                     Escribir por WhatsApp
                 </a>
 
-                <a href="@_siteConfig.GetInstagramUrl()"
+                <a href="@Config.GetInstagramUrl()"
                    target="_blank"
                    rel="noopener noreferrer"
                    class="contact-instagram-link">
-                    Instagram @_siteConfig.InstagramHandle
+                    Instagram @Config.InstagramHandle
                 </a>
             </div>
 
@@ -249,7 +266,8 @@
 </section>
 
 @code {
-    private static readonly SiteConfig _siteConfig = new();
+    //INI SPEC-006: SiteConfig inyectado por DI.
+    //FIN SPEC-006
 
     private readonly CancellationTokenSource _cts = new();
     private ContactForm _form = new();
@@ -359,7 +377,7 @@
                     _submitErrorMessage = string.IsNullOrWhiteSpace(result.ErrorMessage)
                         ? "No pudimos enviar tu consulta en este momento. Puedes reintentar o escribirnos directo por WhatsApp."
                         : result.ErrorMessage;
-                    _fallbackWhatsAppUrl = WhatsAppContactBuilder.BuildFallbackUrl(_form, _siteConfig);
+                    _fallbackWhatsAppUrl = WhatsAppContactBuilder.BuildFallbackUrl(_form, Config);
                     break;
             }
         }

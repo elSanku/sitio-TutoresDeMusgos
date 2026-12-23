@@ -19,7 +19,9 @@ public static class WhatsAppContactBuilder
 
         var normalized = form.Normalize();
         var brandName = string.IsNullOrWhiteSpace(config.BrandName)
-            ? "Musgo Vivo"
+            //INI SPEC-009
+            ? SiteConfig.DefaultBrandName
+            //FIN SPEC-009
             : config.BrandName.Trim();
 
         var builder = new StringBuilder();

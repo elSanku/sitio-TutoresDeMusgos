@@ -2,7 +2,15 @@
 @page "/not-found"
 @layout MainLayout
 
-<PageTitle>Página no encontrada | Musgo Vivo</PageTitle>
+<!-- INI SPEC-007 -->
+@using Tutores.Domain.Configuration
+@inject SiteConfig Config
+
+<PageTitle>Página no encontrada | @Config.BrandName</PageTitle>
+<HeadContent>
+    <meta name="robots" content="noindex, nofollow" />
+</HeadContent>
+<!-- FIN SPEC-007 -->
 <!-- FIN SPEC-001 -->
 
 <!-- INI SPEC-004 -->

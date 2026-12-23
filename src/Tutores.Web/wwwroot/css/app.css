@@ -1,4 +1,4 @@
-/* INI SPEC-001 */
+﻿/* INI SPEC-001 */
 :root {
     --bg-forest: #112217;
     --bg-canvas: #F6F3EC;
@@ -223,25 +223,8 @@ button:disabled,
     padding-block: clamp(2rem, 4vw, 3.5rem);
 }
 
-.spec-placeholder {
-    background-color: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    padding: clamp(1.5rem, 3vw, 2.5rem);
-    max-width: 760px;
-}
-
-.spec-label {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--ink-secondary);
-    margin-bottom: 0.5rem;
-}
-
-.spec-lead {
-    color: var(--ink-secondary);
-    max-width: 60ch;
-}
+/* INI SPEC-009: Selectores placeholder iniciales retirados (Ponytail) */
+/* FIN SPEC-009 */
 
 .action-row {
     display: flex;
@@ -2616,3 +2599,550 @@ button:disabled,
     }
 }
 /* FIN SPEC-004 */
+
+/* INI SPEC-005 */
+/* Evita el anillo de foco rectangular al navegar con FocusOnNavigate manteniendo accesibilidad */
+h1[tabindex="-1"]:focus {
+    outline: none;
+}
+
+/* Integracion suave de la foto Hero sobre #112217 y limpieza de doble marco en tarjetas */
+/* INI SPEC-006: Restaura degradado lateral izquierdo para proteger el h1 superpuesto y elimina border-color huérfano */
+.hero-media::after {
+    background:
+        linear-gradient(90deg, rgba(17, 34, 23, 0.78) 0%, rgba(17, 34, 23, 0.25) 30%, transparent 58%),
+        linear-gradient(to top, rgba(17, 34, 23, 0.55), transparent 36%),
+        radial-gradient(ellipse at center, transparent 58%, rgba(17, 34, 23, 0.65) 100%);
+}
+/* FIN SPEC-006 */
+
+
+.height-card-media,
+.product-card-media {
+    border: none;
+    background-color: var(--bg-surface);
+}
+
+/* Interactividad Diagrama Anatomico <-> Tabla Comparativa */
+.anatomy-zone-group {
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+}
+
+.anatomy-zone-group:focus-visible {
+    outline: 2px solid var(--accent-terracota);
+    outline-offset: 2px;
+}
+
+.anatomy-zone-group.is-dimmed {
+    opacity: 0.45;
+}
+
+.comparison-row {
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+    cursor: pointer;
+}
+
+.comparison-row.is-active-zone {
+    background-color: var(--bg-surface);
+    border-left: 3px solid var(--moss-deep);
+}
+
+.anatomy-hint {
+    margin: 0.5rem 0 0;
+    font-size: 0.85rem;
+    color: var(--ink-secondary);
+}
+
+/* INI SPEC-006: Reglas de video retiradas junto con ProductVideoPath (Ponytail) */
+/* FIN SPEC-006 */
+
+
+/* Animaciones de scroll y micro-interacciones respetando prefers-reduced-motion */
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.site-header .header-inner {
+    transition: padding-block 0.25s ease;
+}
+
+.site-header.is-scrolled {
+    background-color: rgba(17, 34, 23, 0.92);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 6px 20px rgba(17, 34, 23, 0.22);
+}
+
+.site-header.is-scrolled .header-inner {
+    padding-block: 0.65rem;
+}
+
+@media (min-width: 62rem) {
+    .cart-panel {
+        top: 5.5rem;
+    }
+}
+
+@media (min-width: 56rem) {
+    .contact-aside {
+        top: 5.5rem;
+    }
+}
+
+.scroll-progress-bar {
+    display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .scroll-progress-bar {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 3px;
+        z-index: 60;
+        pointer-events: none;
+        background: linear-gradient(90deg, var(--accent-terracota), var(--moss-deep));
+        transform-origin: left center;
+        transform: scaleX(var(--scroll-progress, 0));
+    }
+
+    .hero {
+        overflow: hidden;
+    }
+
+    .hero-content {
+        animation: none;
+        transform: translate3d(0, calc(var(--hero-parallax, 0) * -24px), 0);
+        opacity: calc(1 - var(--hero-parallax, 0) * 0.45);
+        will-change: transform, opacity;
+    }
+
+    .hero-media {
+        animation: none;
+        transform: translate3d(0, calc(var(--hero-parallax, 0) * 55px), 0);
+        will-change: transform;
+    }
+
+    .hero-media img {
+        transform: scale(calc(1 + var(--hero-parallax, 0) * 0.05));
+        will-change: transform;
+    }
+
+    @media (min-width: 56.25rem) {
+        .hero-content {
+            transform: translate3d(0, calc(var(--hero-parallax, 0) * -36px), 0);
+            opacity: calc(1 - var(--hero-parallax, 0) * 0.5);
+        }
+
+        .hero-media {
+            transform: translate3d(0, calc(var(--hero-parallax, 0) * 120px), 0);
+        }
+
+        .hero-media img {
+            transform: scale(calc(1 + var(--hero-parallax, 0) * 0.07));
+        }
+
+        .anatomy-diagram {
+            transform: translate3d(0, calc(var(--anatomy-parallax, 0) * -36px), 0);
+            will-change: transform;
+        }
+
+        .comparison-panel {
+            transform: translate3d(0, calc(var(--anatomy-parallax, 0) * 30px), 0);
+            will-change: transform;
+        }
+    }
+
+    /* INI SPEC-009: Mejora progresiva para evitar secciones en blanco si JS tarda o falla */
+    .has-reveal-js [data-reveal] {
+        opacity: 0;
+        transform: translateY(18px);
+        transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .has-reveal-js [data-reveal].is-visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    /* FIN SPEC-009 */
+
+    .height-scale-list .height-card:nth-child(2)[data-reveal] {
+        transition-delay: 0.1s;
+    }
+
+    .height-scale-list .height-card:nth-child(3)[data-reveal] {
+        transition-delay: 0.2s;
+    }
+
+    .height-card {
+        transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .height-card:hover {
+        transform: translateY(-4px);
+    }
+
+    /* INI SPEC-009 */
+    .has-reveal-js .height-ruler-fill {
+        transform-origin: bottom center;
+        transform: scaleY(0.12);
+        transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+    }
+
+    .has-reveal-js [data-reveal].is-visible .height-ruler-fill {
+        transform: scaleY(1);
+    }
+    /* FIN SPEC-009 */
+
+    /* INI SPEC-006: Revelación accesible por pasos en Guía de Uso (WCAG AA 100%) */
+    .care-steps .care-step:nth-child(2)[data-reveal] {
+        transition-delay: 0.1s;
+    }
+    /* FIN SPEC-006 */
+
+
+    .btn-quote.is-pulsing,
+    .mobile-cart-bar.is-pulsing {
+        animation: cart-pulse 0.45s ease-out;
+    }
+
+    .cart-panel.cart-drawer-open {
+        animation: drawer-slide-up 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes cart-pulse {
+        0% {
+            transform: scale(1);
+        }
+        45% {
+            transform: scale(1.06);
+        }
+        100% {
+            transform: scale(1);
+        }
+    }
+
+    @keyframes drawer-slide-up {
+        from {
+            opacity: 0.7;
+            transform: translateY(18px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+}
+/* FIN SPEC-005 */
+
+/* INI SPEC-006 */
+.footer-brand-block {
+    display: grid;
+    gap: 0.25rem;
+}
+
+.footer-coverage {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--ink-secondary);
+}
+
+.footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+}
+/* FIN SPEC-006 */
+
+/* INI SPEC-008 */
+/* 1. Recomendador interactivo (layout split asimétrico) */
+.recommender-section {
+    padding-block: clamp(2.5rem, 5vw, 4rem);
+    border-top: 1px solid var(--border-subtle);
+}
+
+.recommender-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+}
+
+.recommender-lead {
+    margin: 0.75rem 0 1.5rem;
+    color: var(--ink-secondary);
+    max-width: 48ch;
+}
+
+.recommender-group + .recommender-group {
+    margin-top: 1.25rem;
+}
+
+.recommender-label {
+    margin: 0 0 0.6rem;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--ink-primary);
+}
+
+.recommender-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.recommender-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.5rem;
+}
+
+.recommender-card-head {
+    display: flex;
+    gap: 1.15rem;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.recommender-thumb {
+    width: 84px;
+    height: 112px;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface);
+    flex-shrink: 0;
+}
+
+.recommender-badge {
+    margin: 0 0 0.25rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--moss-deep);
+}
+
+.recommender-product-name {
+    margin: 0 0 0.25rem;
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    color: var(--ink-primary);
+}
+
+.recommender-product-dims {
+    margin: 0 0 0.35rem;
+    font-size: 0.88rem;
+    color: var(--ink-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.recommender-product-price {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.recommender-reason {
+    margin: 0 0 0.75rem;
+    color: var(--ink-primary);
+}
+
+.recommender-tip {
+    margin: 0 0 1.25rem;
+    padding: 0.75rem 0.9rem;
+    background-color: var(--bg-surface);
+    border-radius: var(--radius-md);
+    font-size: 0.92rem;
+    color: var(--ink-primary);
+}
+
+.recommender-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+}
+
+.recommender-add-btn {
+    padding: 0.75rem 1.35rem;
+}
+
+.recommender-detail-link,
+.recommender-cart-link,
+.faq-contact-link {
+    font-weight: 700;
+    color: var(--moss-deep);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.recommender-feedback {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    background-color: var(--bg-surface);
+    border-left: 3px solid var(--moss-deep);
+    border-radius: var(--radius-md);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    font-size: 0.92rem;
+}
+
+.recommender-state {
+    padding: 1.5rem;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+}
+
+@media (min-width: 56rem) {
+    .recommender-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+        gap: 2.5rem;
+    }
+}
+
+/* 2. Evolución en 60 días (línea de tiempo editorial) */
+.timeline-section {
+    padding-block: clamp(2.5rem, 5vw, 4rem);
+    border-top: 1px solid var(--border-subtle);
+}
+
+.timeline-lead {
+    margin: 0.75rem 0 2rem;
+    max-width: 58ch;
+    color: var(--ink-secondary);
+}
+
+.timeline-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1.5rem;
+    border-left: 2px solid var(--border-subtle);
+    padding-left: 1.5rem;
+}
+
+.timeline-item {
+    position: relative;
+}
+
+.timeline-item::before {
+    content: "";
+    position: absolute;
+    left: calc(-1.5rem - 6px);
+    top: 0.35rem;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: var(--accent-terracota);
+}
+
+.timeline-day {
+    display: inline-block;
+    margin-bottom: 0.35rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--moss-deep);
+}
+
+.timeline-title {
+    margin: 0 0 0.4rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--ink-primary);
+}
+
+.timeline-text {
+    margin: 0;
+    color: var(--ink-secondary);
+    max-width: 54ch;
+}
+
+/* 3. Preguntas frecuentes y despacho (banda editorial + acordeón nativo) */
+.faq-section {
+    padding-block: clamp(2.5rem, 5vw, 4rem);
+    border-top: 1px solid var(--border-subtle);
+}
+
+.faq-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+}
+
+.faq-lead {
+    margin: 0.75rem 0 1.5rem;
+    color: var(--ink-secondary);
+}
+
+.faq-dispatch-box {
+    padding: 1.25rem;
+    background-color: var(--bg-surface);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+}
+
+.faq-dispatch-label {
+    margin: 0 0 0.35rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+}
+
+.faq-dispatch-text {
+    margin: 0 0 0.75rem;
+    font-size: 0.94rem;
+    color: var(--ink-secondary);
+}
+
+.faq-list {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.faq-item {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 0.25rem 1.15rem;
+}
+
+.faq-question {
+    cursor: pointer;
+    padding-block: 0.9rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    list-style-position: outside;
+}
+
+.faq-question:focus-visible {
+    outline: 2px solid var(--accent-terracota);
+    outline-offset: 3px;
+}
+
+.faq-answer {
+    margin: 0 0 1rem;
+    color: var(--ink-secondary);
+    line-height: 1.6;
+}
+
+@media (min-width: 56rem) {
+    .faq-grid {
+        grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+        gap: 3rem;
+    }
+}
+/* FIN SPEC-008 */

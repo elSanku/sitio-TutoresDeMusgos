@@ -1,0 +1,8 @@
+# INI SPEC-007
+User-agent: *
+Allow: /
+
+# INI SPEC-009
+Sitemap: https://elwndelostutores.cl/sitemap.xml
+# FIN SPEC-009
+# FIN SPEC-007

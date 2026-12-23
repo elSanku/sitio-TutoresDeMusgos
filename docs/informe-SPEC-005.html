@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informe Técnico — SPEC-005: Pulido UX y Animaciones de Scroll</title>
+  <style>
+    :root { --bg:#f6f3ec; --surface:#fcfbf7; --surface-alt:#eae3d5; --text:#182a1e; --border:#d3cbb8; --accent:#b85d3b; --forest:#112217; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.65; }
+    main { max-width:920px; margin:2rem auto; padding:2.25rem; background:var(--surface); border:1px solid var(--border); border-radius:10px; }
+    header { background:var(--forest); color:#f4efe6; padding:1.75rem; border-radius:8px; margin-bottom:2rem; }
+    .badge { display:inline-block; padding:0.25rem 0.7rem; font-size:0.82rem; font-weight:700; color:#fff; background:var(--accent); border-radius:999px; }
+    h1 { margin:0.65rem 0 0.35rem; font-size:1.75rem; }
+    h2 { margin-top:2rem; font-size:1.25rem; border-bottom:2px solid var(--surface-alt); padding-bottom:0.35rem; }
+    code { font-family: ui-monospace, Menlo, Consolas, monospace; background:var(--surface-alt); padding:0.15rem 0.4rem; border-radius:4px; font-size:0.88em; }
+    pre { background:var(--forest); color:#f4efe6; padding:1rem; border-radius:8px; overflow-x:auto; font-size:0.9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="badge">SPEC-005 · Pulido UX y Animaciones</span>
+      <h1>Pulido Visual, Scroll Animations e Interactividad</h1>
+      <p>Spec: <code>specs/005-pulido-ux-y-animaciones/spec.md</code></p>
+    </header>
+    <section>
+      <h2>1. Mejoras Aplicadas</h2>
+      <ul>
+        <li><strong>Sin contorno accidental en <code>&lt;h1&gt;</code>:</strong> <code>h1[tabindex="-1"]:focus { outline: none; }</code> corrige el recuadro visual de <code>FocusOnNavigate</code> al cambiar de página.</li>
+        <li><strong>Hero y tarjetas más limpios:</strong> Integración suave de bordes en la foto Hero y eliminación de doble marco en tarjetas de alturas y productos.</li>
+        <li><strong>Animaciones de scroll (<code>scrollEffects.js</code>):</strong> <code>IntersectionObserver</code> nativo activa <code>.is-visible</code> y hace crecer las barras de altura (<code>50 / 70 / 100 cm</code>), respetando <code>prefers-reduced-motion</code>.</li>
+        <li><strong>Diagrama anatómico interactivo:</strong> Botones <code>01 Apilable</code>, <code>02 Sphagnum</code> y <code>03 Anclaje</code> conectados con la tabla comparativa.</li>
+        <li><strong>Slot opcional de video real:</strong> <code>CareGuideSection</code> admite <code>ProductVideoPath</code> para mostrar un clip real de celular sin inventar videos con IA.</li>
+        <li><strong>Micro-interacciones de carrito:</strong> Pulso en <code>Cotizar (N)</code> al agregar ítems y entrada suave del drawer móvil.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>2. Verificación</h2>
+      <pre>dotnet build --no-restore
+dotnet test --no-restore --no-build
+dotnet publish src/Tutores.Web/Tutores.Web.csproj -c Release -o dist</pre>
+      <p>Validado en vivo con Chrome DevTools (<code>h1Outline: "none"</code>, <code>visibleReveals: 5</code>, <code>activeRows: 2</code>, <code>hasOverflow: false</code>) y <strong>103/103 pruebas xUnit en verde</strong>.</p>
+    </section>
+  </main>
+</body>
+</html>

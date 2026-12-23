@@ -2,14 +2,39 @@
 @page "/productos"
 @implements IAsyncDisposable
 @using Tutores.Domain.Entities
+<!-- INI SPEC-007 -->
+@using Tutores.Domain.Configuration
+@using Tutores.Domain.Seo
+<!-- FIN SPEC-007 -->
 @using Tutores.Domain.Formatting
 @using Tutores.Web.Components.Catalog
+<!-- INI SPEC-009 -->
+@using Tutores.Web.Infrastructure
+<!-- FIN SPEC-009 -->
 @using Tutores.Web.Services
 @inject CatalogService CatalogService
 @inject CartStateService CartState
-@inject IJSRuntime JSRuntime
+<!-- INI SPEC-009 -->
+@inject CartJsInterop CartInterop
+<!-- FIN SPEC-009 -->
+<!-- INI SPEC-007 -->
+@inject SiteConfig Config
 
-<PageTitle>Productos | Musgo Vivo</PageTitle>
+<PageTitle>Productos | @Config.BrandName</PageTitle>
+<HeadContent>
+    <meta name="description" content="Catálogo de tutores de musgo Sphagnum (50, 70 y 100 cm) y packs apilables con precios en CLP y cotización directa por WhatsApp en Santiago." />
+    <link rel="canonical" href="@SeoStructuredDataBuilder.BuildCanonicalUrl(Config, "/productos")" />
+    <meta property="og:title" content="Productos | @Config.BrandName" />
+    <meta property="og:description" content="Catálogo de tutores de musgo Sphagnum (50, 70 y 100 cm) y packs apilables con precios en CLP y cotización directa por WhatsApp en Santiago." />
+    <meta property="og:url" content="@SeoStructuredDataBuilder.BuildCanonicalUrl(Config, "/productos")" />
+    <meta name="twitter:title" content="Productos | @Config.BrandName" />
+    <meta name="twitter:description" content="Tutores verticales de musgo Sphagnum (50, 70 y 100 cm) y packs apilables en Santiago." />
+    @if (_products.Count > 0)
+    {
+        <script type="application/ld+json">@((MarkupString)SeoStructuredDataBuilder.BuildCatalogJsonLd(Config, _products))</script>
+    }
+</HeadContent>
+<!-- FIN SPEC-007 -->
 
 <section class="catalog-page" aria-labelledby="catalogo-titulo">
     <header class="catalog-header">
@@ -99,7 +124,9 @@
 
     @if (CartState.TotalUnits > 0)
     {
-        <div class="mobile-cart-bar" role="region" aria-label="Resumen de cotización">
+        <!-- INI SPEC-006 -->
+        <div class="mobile-cart-bar @(_isMobileBarPulsing ? "is-pulsing" : string.Empty)" role="region" aria-label="Resumen de cotización">
+        <!-- FIN SPEC-006 -->
             <div class="mobile-cart-summary">
                 <span class="mobile-cart-title">Cotizar (@CartState.TotalUnits)</span>
                 <span class="mobile-cart-total">@ClpFormatter.Format(CartState.TotalClp)</span>
@@ -118,7 +145,8 @@
     private readonly CancellationTokenSource _cts = new();
     private readonly Dictionary<string, string> _cardFeedback = new(StringComparer.OrdinalIgnoreCase);
 
-    private IJSObjectReference? _cartModule;
+    //INI SPEC-009: _cartModule movido a CartJsInterop.
+    //FIN SPEC-009
     private IReadOnlyList<Product> _products = [];
     private ProductCategory? _selectedCategory;
     private bool _isLoading = true;
@@ -128,6 +156,11 @@
     private bool _isCartDrawerOpen;
     private string _drawerTriggerId = "header-cart-trigger";
     private bool _isDisposed;
+    //INI SPEC-006
+    private int _previousUnits;
+    private bool _isMobileBarPulsing;
+    private CancellationTokenSource? _mobilePulseCts;
+    //FIN SPEC-006
 
     [SupplyParameterFromQuery(Name = "destacado")]
     public string? HighlightedSlug { get; set; }
@@ -167,7 +200,9 @@
             var matched = FindHighlightedProduct();
             if (matched is not null)
             {
-                await ScrollToProductAsync(matched.Slug);
+                //INI SPEC-009
+                await CartInterop.ScrollToProductAsync(matched.Slug);
+                //FIN SPEC-009
             }
         }
     }
@@ -289,18 +324,8 @@
         return 0;
     }
 
-    private async Task ScrollToProductAsync(string slug)
-    {
-        try
-        {
-            _cartModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/cartInterop.js");
-            await _cartModule.InvokeVoidAsync("scrollToProduct", slug);
-        }
-        catch (Exception ex) when (ex is JSException or InvalidOperationException or OperationCanceledException)
-        {
-            // El desplazamiento es una mejora progresiva si JS no está disponible.
-        }
-    }
+    //INI SPEC-009: ScrollToProductAsync delegado a CartJsInterop.
+    //FIN SPEC-009
 
     private Task OpenCartDrawerFromMobileAsync()
     {
@@ -333,6 +358,42 @@
             }
 
             await InvokeAsync(StateHasChanged);
+
+            //INI SPEC-006
+            var currentUnits = CartState.TotalUnits;
+            if (currentUnits > _previousUnits)
+            {
+                _mobilePulseCts?.Cancel();
+                _mobilePulseCts?.Dispose();
+                _mobilePulseCts = new CancellationTokenSource();
+                var pulseToken = _mobilePulseCts.Token;
+
+                _previousUnits = currentUnits;
+                _isMobileBarPulsing = true;
+                await InvokeAsync(StateHasChanged);
+
+                try
+                {
+                    await Task.Delay(450, pulseToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+
+                if (_isDisposed || pulseToken.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                _isMobileBarPulsing = false;
+                await InvokeAsync(StateHasChanged);
+            }
+            else
+            {
+                _previousUnits = currentUnits;
+            }
+            //FIN SPEC-006
         }
         catch (Exception ex) when (ex is not ObjectDisposedException)
         {
@@ -359,28 +420,22 @@
 
     private async Task OpenOrFocusCartAsync()
     {
-        try
+        //INI SPEC-009
+        if (await CartInterop.IsDesktopAsync())
         {
-            _cartModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/cartInterop.js");
-            if (await _cartModule.InvokeAsync<bool>("isDesktop"))
-            {
-                _isCartDrawerOpen = false;
-                await _cartModule.InvokeVoidAsync("focusCartPanel", "cart-panel");
-                StateHasChanged();
-                return;
-            }
+            _isCartDrawerOpen = false;
+            await CartInterop.FocusCartPanelAsync("cart-panel");
+            StateHasChanged();
+            return;
         }
-        catch (Exception ex) when (ex is JSException or InvalidOperationException or OperationCanceledException)
-        {
-            // Si JS no está disponible, se abre el drawer como respaldo.
-        }
+        //FIN SPEC-009
 
         _drawerTriggerId = "header-cart-trigger";
         _isCartDrawerOpen = true;
         StateHasChanged();
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
         _isDisposed = true;
         CartState.OnChange -= HandleCartChanged;
@@ -388,18 +443,14 @@
 
         _cts.Cancel();
         _cts.Dispose();
+        //INI SPEC-006
+        _mobilePulseCts?.Cancel();
+        _mobilePulseCts?.Dispose();
+        //FIN SPEC-006
 
-        if (_cartModule is not null)
-        {
-            try
-            {
-                await _cartModule.DisposeAsync();
-            }
-            catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException)
-            {
-                // El runtime JS ya no está disponible durante la liberación.
-            }
-        }
+        //INI SPEC-009: Liberación de cartInterop.js gestionada por CartJsInterop (Scoped).
+        return ValueTask.CompletedTask;
+        //FIN SPEC-009
     }
 }
 <!-- FIN SPEC-003 -->

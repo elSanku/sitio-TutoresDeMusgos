@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informe Técnico - SPEC-009 | El Wn de los Tutores</title>
+  <style>
+    :root {
+      --bg: #F6F3EC;
+      --surface: #FCFBF7;
+      --surface-alt: #EAE3D5;
+      --text: #182A1E;
+      --forest: #112217;
+      --muted: #4A584D;
+      --border: #D3CBB8;
+      --accent: #B85D3B;
+      --moss: #2F5D3A;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    main {
+      max-width: 920px;
+      margin: 2rem auto;
+      padding: 2.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 1.1rem;
+      margin-bottom: 1.5rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.7rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      background: var(--forest);
+      border-radius: 4px;
+    }
+    h1 { margin: 0.6rem 0 0.3rem; font-size: 1.8rem; color: var(--forest); }
+    h2 { margin-top: 2rem; font-size: 1.25rem; color: var(--moss); border-left: 4px solid var(--accent); padding-left: 0.65rem; }
+    p, li { color: var(--text); }
+    .meta {
+      background: var(--surface-alt);
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 0.94rem;
+      margin-top: 0.75rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.85rem;
+      font-size: 0.94rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: var(--surface-alt); font-weight: 700; color: var(--forest); }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--surface-alt);
+      padding: 0.12rem 0.38rem;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+    li { margin-bottom: 0.6rem; }
+    @media (max-width: 640px) {
+      main { margin: 0; border-radius: 0; padding: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="badge">SPEC-009 · Informe Técnico Didáctico</span>
+      <h1>Coherencia de Marca, Optimización Técnica y Preparación de Deploy</h1>
+      <div class="meta">
+        <strong>Spec:</strong> <code>specs/009-coherencia-y-optimizacion/spec.md</code><br />
+        <strong>Reglas y Criterios cubiertos:</strong> <code>RN-02</code>, <code>RN-03</code>, <code>RN-04</code>, <code>RN-05</code>, <code>RN-06</code>, <code>CA-01</code>, <code>CA-02</code>, <code>CA-03</code>, <code>CA-04</code><br />
+        <strong>Verificación:</strong> <code>123/123</code> pruebas xUnit superadas · <code>0</code> advertencias de compilación
+      </div>
+    </header>
+
+    <section>
+      <h2>1. Resumen Ejecutivo (Qué Problema Resuelve)</h2>
+      <p>
+        Al evolucionar una aplicación a lo largo de varias fases (<code>SPEC-001</code> a <code>SPEC-008</code>), es común que aparezcan incoherencias entre capas: nombres comerciales anteriores mezclados en componentes o fallbacks, etiquetas SEO duplicadas en el DOM de la SPA, módulos JavaScript importados cuatro veces por separado y eventos de scroll acoplados a una sola vista. <strong>SPEC-009</strong> consolida toda la base de código bajo la marca oficial <strong>El Wn de los Tutores</strong> (<code>https://elwndelostutores.cl</code>, <code>@elwndelostutores</code>), elimina duplicación siguiendo la disciplina <em>Ponytail</em> y deja el build de Netlify listo para <strong>.NET 10</strong>.
+      </p>
+    </section>
+
+    <section>
+      <h2>2. Mapa de Componentes y Archivos Modificados</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Capa / Módulo</th>
+            <th>Archivos</th>
+            <th>Responsabilidad</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Dominio (Marca)</td>
+            <td><code>SiteConfig.cs</code>, <code>WhatsAppQuoteBuilder.cs</code>, <code>WhatsAppContactBuilder.cs</code></td>
+            <td>Constantes canónicas de marca (<code>DefaultBrandName</code>, <code>DefaultInstagramHandle</code>, <code>DefaultSiteBaseUrl</code>) sin literales antiguos dispersos.</td>
+          </tr>
+          <tr>
+            <td>Dominio (Validación y SEO)</td>
+            <td><code>PhoneValidator.cs</code>, <code>CheckoutForm.cs</code>, <code>ContactForm.cs</code>, <code>SeoStructuredDataBuilder.cs</code></td>
+            <td>Validación telefónica única (<code>8..15</code> dígitos) compartida entre formularios y escape de <code>&lt;/</code> como <code>&lt;\/</code> en JSON-LD.</td>
+          </tr>
+          <tr>
+            <td>Infraestructura JS</td>
+            <td><code>CartJsInterop.cs</code>, <code>cartInterop.js</code>, <code>Program.cs</code>, <code>LocalStorageCartAdapter.cs</code>, <code>WhatsAppCheckoutGateway.cs</code></td>
+            <td>Wrapper <code>Scoped</code> único para <code>cartInterop.js</code> con lectura retrocompatible de carritos previos en <code>localStorage</code>.</td>
+          </tr>
+          <tr>
+            <td>Vistas y Componentes</td>
+            <td><code>index.html</code>, <code>appsettings.json</code>, <code>robots.txt</code>, <code>sitemap.xml</code>, <code>MainLayout.razor</code>, <code>Home.razor</code>, <code>Productos.razor</code>, <code>AnatomyComparisonSection.razor</code>, <code>CartPanel.razor</code>, <code>TutorRecommenderSection.razor</code>, <code>scrollEffects.js</code></td>
+            <td>Un solo <code>canonical</code> por ruta, header sticky global con reset de scroll entre rutas, foco al primer campo inválido en checkout y aviso de tope de <code>99</code> unidades en el recomendador.</td>
+          </tr>
+          <tr>
+            <td>Deploy, CSS y Pruebas</td>
+            <td><code>netlify.toml</code>, <code>app.css</code>, <code>README.md</code>, <code>ContactFormTests.cs</code>, <code>SeoStructuredDataBuilderTests.cs</code></td>
+            <td>Provisión automática de <code>.NET 10 SDK</code> + cabeceras de seguridad en Netlify, corrección de mojibake UTF-8, limpieza de selectores huérfanos y nuevas pruebas unitarias.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>3. Decisiones Técnicas Clave (El "Por Qué" para Revisiones Técnicas)</h2>
+      <ul>
+        <li><strong>¿Por qué se retiraron <code>canonical</code> y <code>description</code> estáticos de <code>index.html</code>?</strong> En Blazor WASM, <code>HeadOutlet</code> (registrado en <code>head::after</code>) agrega las etiquetas de <code>&lt;HeadContent&gt;</code> sin borrar las etiquetas fijas de <code>index.html</code>. Eso producía dos <code>&lt;link rel="canonical"&gt;</code> simultáneos al navegar a <code>/productos</code> o <code>/contacto</code>, invalidando la señal SEO. Ahora <code>index.html</code> conserva solo los metadatos globales invariantes (<code>og:image</code>, <code>og:site_name</code>, iconos) y cada página gobierna su propio <code>canonical</code> y descripción.</li>
+        <li><strong>¿Por qué crear <code>CartJsInterop</code> como servicio <code>Scoped</code>?</strong> Cuatro archivos distintos importaban y liberaban <code>./js/cartInterop.js</code> manualmente. En Blazor WebAssembly un servicio <code>Scoped</code> vive toda la sesión en el navegador: centralizar allí la referencia <code>IJSObjectReference</code> elimina código repetitivo y puntos de fuga al desmontar componentes.</li>
+        <li><strong>¿Por qué mover el estado <code>.is-scrolled</code> del header a <code>MainLayout</code>?</strong> El <code>&lt;header&gt;</code> pertenece al layout compartido. Cuando el listener de scroll solo corría en <code>Home.razor</code>, al cambiar de página el header quedaba trabado con fondo translúcido o no reaccionaba al hacer scroll en el catálogo. Gestionarlo en <code>MainLayout</code> junto con <code>Navigation.LocationChanged</code> unifica el comportamiento en todo el sitio y sube el scroll al inicio al cambiar de vista (respetando anclas <code>#</code> y <code>?destacado=</code>).</li>
+        <li><strong>¿Por qué instalar <code>.NET 10</code> condicionalmente en <code>netlify.toml</code>?</strong> Si la imagen Linux de Netlify aún no incluye el SDK <code>10.0</code>, el script descarga <code>dotnet-install.sh</code> en <code>$HOME/.dotnet</code> antes de ejecutar <code>dotnet publish</code>; si ya está instalado, omite la descarga y compila directo.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>4. Seguridad, Privacidad y Casos Borde</h2>
+      <ul>
+        <li><strong>Escape seguro dentro de <code>&lt;script type="application/ld+json"&gt;</code>:</strong> Usar <code>UnsafeRelaxedJsonEscaping</code> evita codificar tildes en español, pero deja pasar <code>&lt;/script&gt;</code> si apareciera en un dato futuro. Reemplazar <code>&lt;/</code> por <code>&lt;\/</code> (válido en JSON estándar) blinda el bloque HTML sin alterar el contenido parseado por buscadores.</li>
+        <li><strong>Cabeceras HTTP de seguridad:</strong> <code>netlify.toml</code> declara <code>X-Content-Type-Options: nosniff</code>, <code>Referrer-Policy: strict-origin-when-cross-origin</code> y <code>X-Frame-Options: DENY</code>.</li>
+        <li><strong>Accesibilidad y límites de carrito:</strong> Los campos obligatorios de <code>CartPanel.razor</code> ahora incluyen <code>aria-required="true"</code> y enfoque automático al primer error, y el recomendador del Home advierte cuando el producto ya alcanzó el máximo de <code>99</code> unidades.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>5. Cómo Verificar Esta Entrega</h2>
+      <ol>
+        <li>Compilar toda la solución: <code>dotnet build</code></li>
+        <li>Ejecutar la suite unitaria: <code>dotnet test</code> (<code>123/123</code> pruebas en verde)</li>
+        <li>Publicar estáticos de producción: <code>dotnet publish src/Tutores.Web/Tutores.Web.csproj -c Release -o dist</code></li>
+        <li>Probar localmente con <code>dotnet run --project src/Tutores.Web/Tutores.Web.csproj</code> verificando navegación entre <code>/</code>, <code>/productos</code> y <code>/contacto</code>, un único <code>canonical</code> en <code>&lt;head&gt;</code> y cotización WhatsApp con saludo a <strong>El Wn de los Tutores</strong>.</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informe Técnico — SPEC-007 | El Weon de los Tutores</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; color: #182A1E; background: #F6F3EC; max-width: 860px; margin: 2rem auto; padding: 0 1.25rem; }
+    h1, h2 { color: #112217; }
+    .meta { background: #EAE3D5; border-left: 4px solid #B85D3B; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1.5rem; }
+    code { background: #EAE3D5; padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.92em; }
+    li { margin-bottom: 0.6rem; }
+  </style>
+</head>
+<body>
+  <h1>Informe Técnico — SPEC-007: SEO Técnico, Metadatos por Ruta y Datos Estructurados</h1>
+  <div class="meta">
+    <strong>Spec de referencia:</strong> <code>specs/007-seo-metadatos-y-jsonld/spec.md</code><br />
+    <strong>Estado:</strong> Implementada y validada (114/114 pruebas xUnit en verde)
+  </div>
+
+  <h2>1. Qué se implementó</h2>
+  <ol>
+    <li><strong>Marca propia:</strong> Configurada la identidad <strong>El Weon de los Tutores</strong> (<code>@elweondelostutores</code>, <code>https://elweondelostutores.cl</code>) en <code>wwwroot/appsettings.json</code>.</li>
+    <li><strong>Rastreabilidad:</strong> Creados <code>wwwroot/robots.txt</code> y <code>wwwroot/sitemap.xml</code> con las rutas <code>/</code>, <code>/productos</code> y <code>/contacto</code>.</li>
+    <li><strong>Favicon y Open Graph:</strong> Generada <code>wwwroot/images/og-tutores.jpg</code> (1200×630) y declarados <code>&lt;link rel="icon"&gt;</code>, <code>og:site_name</code>, dimensiones de imagen y <code>twitter:card="summary_large_image"</code> en <code>index.html</code>.</li>
+    <li><strong>Metadatos por ruta y JSON-LD:</strong> Implementado <code>SeoStructuredDataBuilder</code> en <code>Tutores.Domain</code> y <code>&lt;HeadContent&gt;</code> en <code>Home</code> (<code>Store</code>/<code>LocalBusiness</code> en Santiago), <code>Productos</code> (<code>ItemList</code>/<code>Product</code>/<code>Offer</code> en CLP), <code>Contacto</code> y <code>NotFound</code> (<code>noindex, nofollow</code>).</li>
+  </ol>
+
+  <h2>2. Verificación</h2>
+  <ul>
+    <li><code>dotnet build --no-restore</code>: 0 advertencias, 0 errores.</li>
+    <li><code>dotnet test --no-build</code>: 114/114 pruebas xUnit superadas.</li>
+  </ul>
+</body>
+</html>

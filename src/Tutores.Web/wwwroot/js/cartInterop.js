@@ -1,5 +1,8 @@
 //INI SPEC-003
-const CART_STORAGE_KEY = 'musgo_vivo_cart_v1';
+//INI SPEC-009
+const CART_STORAGE_KEY = 'el_wn_tutores_cart_v1';
+const LEGACY_CART_STORAGE_KEY = 'musgo_vivo_cart_v1';
+//FIN SPEC-009
 const DESKTOP_BREAKPOINT_PX = 992;
 const ON_DRAWER_ESCAPE = 'OnDrawerEscapeRequested';
 const FOCUSABLE_SELECTOR = [
@@ -39,7 +42,10 @@ function cleanupDrawerListeners() {
 
 export function getCart() {
     try {
-        return window.localStorage.getItem(CART_STORAGE_KEY);
+        //INI SPEC-009
+        return window.localStorage.getItem(CART_STORAGE_KEY)
+            ?? window.localStorage.getItem(LEGACY_CART_STORAGE_KEY);
+        //FIN SPEC-009
     } catch {
         return null;
     }

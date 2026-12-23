@@ -1,6 +1,19 @@
 # INI SPEC-001
 [build]
-  command = "dotnet publish src/Tutores.Web/Tutores.Web.csproj -c Release -o dist"
+# INI SPEC-009
+  command = '''
+set -e
+rm -rf dist
+export DOTNET_ROOT="$HOME/.dotnet"
+export PATH="$DOTNET_ROOT:$PATH"
+if ! command -v dotnet >/dev/null 2>&1 || ! dotnet --list-sdks | grep -q '^10\.'; then
+  curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+  bash /tmp/dotnet-install.sh --channel 10.0 --install-dir "$DOTNET_ROOT"
+  rm -f /tmp/dotnet-install.sh
+fi
+dotnet publish src/Tutores.Web/Tutores.Web.csproj -c Release -o dist
+'''
+# FIN SPEC-009
   publish = "dist/wwwroot"
 
 [[redirects]]
@@ -8,3 +21,12 @@
   to = "/index.html"
   status = 200
 # FIN SPEC-001
+
+# INI SPEC-009
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
+# FIN SPEC-009

@@ -8,7 +8,12 @@
 @using Tutores.Web.Services
 @inject CartStateService CartState
 @inject ICheckoutGateway CheckoutGateway
-@inject IJSRuntime JSRuntime
+<!-- INI SPEC-009 -->
+@inject CartJsInterop CartInterop
+<!-- FIN SPEC-009 -->
+<!-- INI SPEC-006 -->
+@inject SiteConfig Config
+<!-- FIN SPEC-006 -->
 
 @if (IsDrawerOpen)
 {
@@ -125,14 +130,19 @@
             <label for="checkout-name">
                 Nombre <span class="required-mark" aria-hidden="true">*</span>
             </label>
-            <input id="checkout-name"
+            <!-- INI SPEC-009 -->
+            <input @ref="_nameInput"
+                   id="checkout-name"
                    type="text"
+                   maxlength="@CheckoutForm.MaxCustomerNameLength"
                    autocomplete="name"
                    placeholder="Tu nombre"
                    value="@_customerName"
                    @oninput="HandleNameInput"
+                   aria-required="true"
                    aria-invalid="@(_nameError is not null ? "true" : null)"
                    aria-describedby="@(_nameError is not null ? "checkout-name-error" : null)" />
+            <!-- FIN SPEC-009 -->
             @if (_nameError is not null)
             {
                 <p id="checkout-name-error" class="field-error" role="alert">@_nameError</p>
@@ -143,11 +153,15 @@
             <label for="checkout-commune">
                 Comuna <span class="required-mark" aria-hidden="true">*</span>
             </label>
-            <select id="checkout-commune"
+            <!-- INI SPEC-009 -->
+            <select @ref="_communeSelect"
+                    id="checkout-commune"
                     value="@_selectedCommuneOption"
                     @onchange="HandleCommuneChanged"
+                    aria-required="true"
                     aria-invalid="@(_communeError is not null ? "true" : null)"
                     aria-describedby="@(_communeError is not null ? "checkout-commune-error" : null)">
+            <!-- FIN SPEC-009 -->
                 <option value="">@SantiagoCommunes.SelectPlaceholder</option>
                 @foreach (var commune in SantiagoCommunes.UrbanCommunes)
                 {
@@ -162,15 +176,18 @@
                     <label for="checkout-custom-commune">
                         Especifica tu comuna <span class="required-mark" aria-hidden="true">*</span>
                     </label>
-                    <input id="checkout-custom-commune"
+                    <!-- INI SPEC-009 -->
+                    <input @ref="_customCommuneInput"
+                           id="checkout-custom-commune"
                            type="text"
-                           maxlength="80"
+                           maxlength="@CheckoutForm.MaxCommuneLength"
                            aria-required="true"
                            placeholder="Ej. Colina, Puente Alto"
                            value="@_customCommune"
                            @oninput="HandleCustomCommuneInput"
                            aria-invalid="@(_communeError is not null ? "true" : null)"
                            aria-describedby="@(_communeError is not null ? "checkout-commune-error" : null)" />
+                    <!-- FIN SPEC-009 -->
                 </div>
             }
 
@@ -184,15 +201,20 @@
             <label for="checkout-phone">
                 Teléfono / WhatsApp <span class="required-mark" aria-hidden="true">*</span>
             </label>
-            <input id="checkout-phone"
+            <!-- INI SPEC-009 -->
+            <input @ref="_phoneInput"
+                   id="checkout-phone"
                    type="tel"
+                   maxlength="@CheckoutForm.MaxPhoneLength"
                    autocomplete="tel"
                    inputmode="tel"
                    placeholder="+56 9 1234 5678"
                    value="@_phone"
                    @oninput="HandlePhoneInput"
+                   aria-required="true"
                    aria-invalid="@(_phoneError is not null ? "true" : null)"
                    aria-describedby="@(_phoneError is not null ? "checkout-phone-error" : null)" />
+            <!-- FIN SPEC-009 -->
             @if (_phoneError is not null)
             {
                 <p id="checkout-phone-error" class="field-error" role="alert">@_phoneError</p>
@@ -201,12 +223,21 @@
 
         <div class="form-field">
             <label for="checkout-notes">Notas (opcional)</label>
-            <textarea id="checkout-notes"
+            <!-- INI SPEC-009 -->
+            <textarea @ref="_notesInput"
+                      id="checkout-notes"
                       rows="2"
-                      maxlength="300"
+                      maxlength="@CheckoutForm.MaxNotesLength"
                       placeholder="Indica referencias de entrega o dudas sobre tus plantas"
                       value="@_notes"
-                      @oninput="HandleNotesInput"></textarea>
+                      @oninput="HandleNotesInput"
+                      aria-invalid="@(_notesError is not null ? "true" : null)"
+                      aria-describedby="@(_notesError is not null ? "checkout-notes-error" : null)"></textarea>
+            <!-- FIN SPEC-009 -->
+            @if (_notesError is not null)
+            {
+                <p id="checkout-notes-error" class="field-error" role="alert">@_notesError</p>
+            }
         </div>
 
         @if (_formErrors.Count > 0)
@@ -248,9 +279,16 @@
 </aside>
 
 @code {
-    private static readonly SiteConfig Config = new();
+    //INI SPEC-006: SiteConfig inyectado por DI.
+    //FIN SPEC-006
 
-    private IJSObjectReference? _cartModule;
+    //INI SPEC-009
+    private ElementReference _nameInput;
+    private ElementReference _communeSelect;
+    private ElementReference _customCommuneInput;
+    private ElementReference _phoneInput;
+    private ElementReference _notesInput;
+    //FIN SPEC-009
     private DotNetObjectReference<CartPanel>? _dotNetRef;
     private bool _wasDrawerOpen;
     private bool _isDisposed;
@@ -267,6 +305,9 @@
     private string? _nameError;
     private string? _communeError;
     private string? _phoneError;
+    //INI SPEC-006
+    private string? _notesError;
+    //FIN SPEC-006
     private IReadOnlyList<string> _formErrors = [];
     private string? _lastWhatsAppUrl;
     private bool _wasPopupBlocked;
@@ -342,13 +383,22 @@
         await CartState.ClearAsync();
     }
 
+    //INI SPEC-006
+    private CheckoutForm BuildNormalizedForm() => new CheckoutForm
+    {
+        CustomerName = _customerName,
+        Commune = SantiagoCommunes.ResolveSelectedCommune(_selectedCommuneOption, _customCommune),
+        Phone = _phone,
+        Notes = _notes
+    }.Normalize();
+
     private void HandleNameInput(ChangeEventArgs args)
     {
         _customerName = args.Value?.ToString() ?? string.Empty;
         ClearDispatchFeedback();
-        if (!string.IsNullOrWhiteSpace(_customerName))
+        if (_nameError is not null)
         {
-            _nameError = null;
+            _nameError = BuildNormalizedForm().ValidateFields().CustomerNameError;
         }
     }
 
@@ -361,10 +411,9 @@
             _customCommune = string.Empty;
         }
 
-        var resolved = SantiagoCommunes.ResolveSelectedCommune(_selectedCommuneOption, _customCommune);
-        if (!string.IsNullOrEmpty(resolved))
+        if (_communeError is not null)
         {
-            _communeError = null;
+            _communeError = ResolveCommuneError(BuildNormalizedForm().ValidateFields().CommuneError);
         }
     }
 
@@ -372,9 +421,9 @@
     {
         _customCommune = args.Value?.ToString() ?? string.Empty;
         ClearDispatchFeedback();
-        if (!string.IsNullOrWhiteSpace(SantiagoCommunes.ResolveSelectedCommune(_selectedCommuneOption, _customCommune)))
+        if (_communeError is not null)
         {
-            _communeError = null;
+            _communeError = ResolveCommuneError(BuildNormalizedForm().ValidateFields().CommuneError);
         }
     }
 
@@ -382,9 +431,9 @@
     {
         _phone = args.Value?.ToString() ?? string.Empty;
         ClearDispatchFeedback();
-        if (CountDigits(_phone) >= CheckoutForm.MinPhoneDigits)
+        if (_phoneError is not null)
         {
-            _phoneError = null;
+            _phoneError = BuildNormalizedForm().ValidateFields().PhoneError;
         }
     }
 
@@ -392,6 +441,22 @@
     {
         _notes = args.Value?.ToString() ?? string.Empty;
         ClearDispatchFeedback();
+        if (_notesError is not null)
+        {
+            _notesError = BuildNormalizedForm().ValidateFields().NotesError;
+        }
+    }
+
+    private string? ResolveCommuneError(string? domainError)
+    {
+        if (string.IsNullOrEmpty(domainError))
+        {
+            return null;
+        }
+
+        return string.IsNullOrWhiteSpace(SantiagoCommunes.ResolveSelectedCommune(_selectedCommuneOption, _customCommune))
+            ? (IsOtherCommuneSelected ? "Especifica tu comuna para continuar." : "Selecciona una comuna para continuar.")
+            : domainError;
     }
 
     private async Task HandleSubmitAsync()
@@ -399,6 +464,7 @@
         _nameError = null;
         _communeError = null;
         _phoneError = null;
+        _notesError = null;
         _formErrors = [];
         ClearDispatchFeedback();
 
@@ -408,40 +474,22 @@
             return;
         }
 
-        var resolvedCommune = SantiagoCommunes.ResolveSelectedCommune(_selectedCommuneOption, _customCommune);
-        var form = new CheckoutForm
-        {
-            CustomerName = _customerName,
-            Commune = resolvedCommune,
-            Phone = _phone,
-            Notes = _notes
-        }.Normalize();
+        var form = BuildNormalizedForm();
+        var validation = form.ValidateFields();
 
-        if (string.IsNullOrEmpty(form.CustomerName))
-        {
-            _nameError = "El nombre es obligatorio.";
-        }
+        _nameError = validation.CustomerNameError;
+        _communeError = ResolveCommuneError(validation.CommuneError);
+        _phoneError = validation.PhoneError;
+        _notesError = validation.NotesError;
 
-        if (string.IsNullOrEmpty(form.Commune))
+        if (!validation.IsValid)
         {
-            _communeError = IsOtherCommuneSelected
-                ? "Especifica tu comuna para continuar."
-                : "Selecciona una comuna para continuar.";
-        }
-
-        if (string.IsNullOrEmpty(form.Phone))
-        {
-            _phoneError = "El teléfono o WhatsApp es obligatorio.";
-        }
-        else if (CountDigits(form.Phone) < CheckoutForm.MinPhoneDigits)
-        {
-            _phoneError = $"El teléfono debe tener al menos {CheckoutForm.MinPhoneDigits} dígitos.";
-        }
-
-        if (_nameError is not null || _communeError is not null || _phoneError is not null)
-        {
+            //INI SPEC-009
+            await FocusFirstInvalidFieldAsync();
+            //FIN SPEC-009
             return;
         }
+    //FIN SPEC-006
 
         _isSubmitting = true;
         try
@@ -475,32 +523,44 @@
         _wasPopupBlocked = false;
     }
 
-    private async Task ActivateDrawerFocusAsync()
+    //INI SPEC-009
+    private async Task FocusFirstInvalidFieldAsync()
     {
         try
         {
-            _cartModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/cartInterop.js");
-            _dotNetRef ??= DotNetObjectReference.Create(this);
-            await _cartModule.InvokeVoidAsync("activateDrawerFocus", "cart-panel", _dotNetRef);
+            if (_nameError is not null)
+            {
+                await _nameInput.FocusAsync();
+            }
+            else if (_communeError is not null)
+            {
+                var target = IsOtherCommuneSelected ? _customCommuneInput : _communeSelect;
+                await target.FocusAsync();
+            }
+            else if (_phoneError is not null)
+            {
+                await _phoneInput.FocusAsync();
+            }
+            else if (_notesError is not null)
+            {
+                await _notesInput.FocusAsync();
+            }
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException or OperationCanceledException)
         {
-            // Degradación segura si JS no está disponible.
+            // El foco programático es una mejora progresiva si el elemento aún no está disponible.
         }
     }
 
-    private async Task DeactivateDrawerFocusAsync(string? triggerId)
+    private Task ActivateDrawerFocusAsync()
     {
-        try
-        {
-            _cartModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/cartInterop.js");
-            await _cartModule.InvokeVoidAsync("deactivateDrawerFocus", triggerId);
-        }
-        catch (Exception ex) when (ex is JSException or InvalidOperationException or OperationCanceledException)
-        {
-            // Degradación segura si JS no está disponible.
-        }
+        _dotNetRef ??= DotNetObjectReference.Create(this);
+        return CartInterop.ActivateDrawerFocusAsync("cart-panel", _dotNetRef);
     }
+
+    private Task DeactivateDrawerFocusAsync(string? triggerId)
+        => CartInterop.DeactivateDrawerFocusAsync(triggerId);
+    //FIN SPEC-009
 
     private async void HandleCartChanged()
     {
@@ -531,51 +591,23 @@
     private static string FormatUnitsLabel(int totalUnits) =>
         totalUnits == 1 ? "1 unidad" : $"{totalUnits} unidades";
 
-    private static int CountDigits(string value)
-    {
-        var count = 0;
-        foreach (var ch in value)
-        {
-            if (char.IsDigit(ch))
-            {
-                count++;
-            }
-        }
-
-        return count;
-    }
+    //INI SPEC-006: CountDigits eliminado; validacion delegada a CheckoutForm.ValidateFields().
+    //FIN SPEC-006
 
     public async ValueTask DisposeAsync()
     {
         _isDisposed = true;
         CartState.OnChange -= HandleCartChanged;
 
-        if (_wasDrawerOpen && _cartModule is not null)
+        //INI SPEC-009
+        if (_wasDrawerOpen)
         {
-            try
-            {
-                await _cartModule.InvokeVoidAsync("setBodyScrollLocked", false);
-                await _cartModule.InvokeVoidAsync("deactivateDrawerFocus", (string?)null);
-            }
-            catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException)
-            {
-                // El runtime JS ya no está disponible durante la liberación.
-            }
+            await CartInterop.SetBodyScrollLockedAsync(false);
+            await CartInterop.DeactivateDrawerFocusAsync(null);
         }
 
         _dotNetRef?.Dispose();
-
-        if (_cartModule is not null)
-        {
-            try
-            {
-                await _cartModule.DisposeAsync();
-            }
-            catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException)
-            {
-                // El runtime JS ya no está disponible durante la liberación.
-            }
-        }
+        //FIN SPEC-009
     }
 }
 <!-- FIN SPEC-003 -->

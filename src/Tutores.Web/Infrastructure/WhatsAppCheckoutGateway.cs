@@ -1,23 +1,22 @@
 //INI SPEC-003
-using Microsoft.JSInterop;
+//INI SPEC-009: using Microsoft.JSInterop movido a CartJsInterop.
+//FIN SPEC-009
 using Tutores.Domain.Checkout;
 using Tutores.Domain.Configuration;
 using Tutores.Domain.Entities;
 
 namespace Tutores.Web.Infrastructure;
 
-public sealed class WhatsAppCheckoutGateway : ICheckoutGateway, IAsyncDisposable
+//INI SPEC-009
+public sealed class WhatsAppCheckoutGateway : ICheckoutGateway
 {
-    internal const string ModulePath = "./js/cartInterop.js";
-    internal const string OpenWhatsAppMethod = "openWhatsApp";
+    private readonly CartJsInterop _cartInterop;
 
-    private readonly IJSRuntime _jsRuntime;
-    private IJSObjectReference? _module;
-
-    public WhatsAppCheckoutGateway(IJSRuntime jsRuntime)
+    public WhatsAppCheckoutGateway(CartJsInterop cartInterop)
     {
-        _jsRuntime = jsRuntime;
+        _cartInterop = cartInterop;
     }
+//FIN SPEC-009
 
     public async Task<CheckoutDispatchResult> SubmitOrderAsync(
         Cart cart,
@@ -31,36 +30,14 @@ public sealed class WhatsAppCheckoutGateway : ICheckoutGateway, IAsyncDisposable
             return CheckoutDispatchResult.Failure(quote.Errors);
         }
 
-        var opened = false;
-        try
-        {
-            var module = await GetModuleAsync();
-            opened = await module.InvokeAsync<bool>(OpenWhatsAppMethod, quote.Url);
-        }
-        catch (Exception ex) when (ex is JSException or InvalidOperationException or OperationCanceledException)
-        {
-            opened = false;
-        }
+        //INI SPEC-009
+        var opened = await _cartInterop.OpenWhatsAppAsync(quote.Url);
+        //FIN SPEC-009
 
         return CheckoutDispatchResult.Success(quote.Url, wasPopupBlocked: !opened);
     }
 
-    private async ValueTask<IJSObjectReference> GetModuleAsync()
-        => _module ??= await _jsRuntime.InvokeAsync<IJSObjectReference>("import", ModulePath);
-
-    public async ValueTask DisposeAsync()
-    {
-        try
-        {
-            if (_module is not null)
-            {
-                await _module.DisposeAsync();
-            }
-        }
-        catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException)
-        {
-            // El runtime JS ya no está disponible durante la liberación.
-        }
-    }
+    //INI SPEC-009: Carga y liberación de ./js/cartInterop.js centralizadas en CartJsInterop.
+    //FIN SPEC-009
 }
 //FIN SPEC-003

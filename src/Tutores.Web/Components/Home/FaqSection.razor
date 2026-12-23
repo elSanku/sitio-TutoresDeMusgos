@@ -1,0 +1,33 @@
+<!-- INI SPEC-008 -->
+@using Tutores.Domain.Seo
+
+<section class="faq-section" aria-labelledby="faq-titulo" data-reveal>
+    <div class="faq-grid">
+        <div class="faq-aside">
+            <p class="section-eyebrow">Dudas y despacho</p>
+            <h2 id="faq-titulo" class="section-title">Preguntas frecuentes</h2>
+            <p class="faq-lead">
+                Resolvemos las dudas habituales sobre riego del <em>Sphagnum</em>, apilado modular y entregas en Santiago antes de que armes tu cotización.
+            </p>
+
+            <div class="faq-dispatch-box">
+                <p class="faq-dispatch-label">Despacho en Gran Santiago</p>
+                <p class="faq-dispatch-text">
+                    Entregas coordinadas por WhatsApp en <strong>24 a 72 horas hábiles</strong> según comuna.
+                </p>
+                <a href="/contacto" class="faq-contact-link">Consultar pedido especial o mayorista</a>
+            </div>
+        </div>
+
+        <div class="faq-list">
+            @foreach (var item in FaqCatalog.DefaultItems)
+            {
+                <details class="faq-item">
+                    <summary class="faq-question">@item.Question</summary>
+                    <p class="faq-answer">@item.Answer</p>
+                </details>
+            }
+        </div>
+    </div>
+</section>
+<!-- FIN SPEC-008 -->

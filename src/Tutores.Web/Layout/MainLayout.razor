@@ -1,11 +1,20 @@
 ﻿<!-- INI SPEC-001 -->
 @inherits LayoutComponentBase
 <!-- INI SPEC-003 -->
-@implements IDisposable
+<!-- INI SPEC-009 -->
+@implements IAsyncDisposable
+<!-- FIN SPEC-009 -->
 @inject CartStateService CartState
 @inject CatalogService CatalogService
 @inject NavigationManager Navigation
 <!-- FIN SPEC-003 -->
+
+<!-- INI SPEC-006 -->
+@inject SiteConfig Config
+<!-- FIN SPEC-006 -->
+<!-- INI SPEC-009 -->
+@inject IJSRuntime JSRuntime
+<!-- FIN SPEC-009 -->
 
 <div class="app-shell">
     <a class="skip-link" href="#contenido-principal">Ir al contenido principal</a>
@@ -32,14 +41,16 @@
             @if (IsProductsRoute())
             {
                 <a id="header-cart-trigger"
-                   class="btn-quote"
+                   class="btn-quote @(_isCartPulsing ? "is-pulsing" : string.Empty)"
                    href="/productos"
                    @onclick="HandleCartClick"
                    @onclick:preventDefault="true">Cotizar (@CartState.TotalUnits)</a>
             }
             else
             {
-                <a id="header-cart-trigger" class="btn-quote" href="/productos">Cotizar (@CartState.TotalUnits)</a>
+                <a id="header-cart-trigger"
+                   class="btn-quote @(_isCartPulsing ? "is-pulsing" : string.Empty)"
+                   href="/productos">Cotizar (@CartState.TotalUnits)</a>
             }
             <!-- FIN SPEC-003 -->
         </div>
@@ -53,22 +64,34 @@
 
     <footer class="site-footer">
         <div class="container footer-inner">
-            <p class="footer-meta">@Config.BrandName · Tutores de musgo Sphagnum en Santiago, Chile</p>
+            <!-- INI SPEC-006 -->
+            <div class="footer-brand-block">
+                <p class="footer-meta">@Config.BrandName · Tutores de musgo Sphagnum en Santiago, Chile</p>
+                <p class="footer-coverage">Despacho en Gran Santiago · Atención lun a sáb, 10:00 a 19:00 hrs</p>
+            </div>
             <div class="footer-links">
                 <a class="footer-link" href="/productos">Productos</a>
                 <a class="footer-link" href="/contacto">Contacto</a>
+                <a class="footer-link" href="@Config.GetDirectWhatsAppUrl()" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                <a class="footer-link" href="@Config.GetInstagramUrl()" target="_blank" rel="noopener noreferrer">Instagram</a>
             </div>
+            <!-- FIN SPEC-006 -->
         </div>
     </footer>
 </div>
 
 @code {
-    private static readonly SiteConfig Config = new();
+    //INI SPEC-006: SiteConfig inyectado por DI.
+    //FIN SPEC-006
 
     //INI SPEC-003
     protected override void OnInitialized()
     {
         CartState.OnChange += HandleCartChanged;
+        //INI SPEC-009
+        _lastBasePath = GetNormalizedPath(Navigation.Uri);
+        Navigation.LocationChanged += HandleLocationChanged;
+        //FIN SPEC-009
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -86,28 +109,172 @@
         {
             // Componente desmontado durante la navegación inicial.
         }
+
+        //INI SPEC-009
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        try
+        {
+            _scrollModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/scrollEffects.js");
+            if (!_isDisposed)
+            {
+                await _scrollModule.InvokeVoidAsync("initHeaderScroll");
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or ObjectDisposedException)
+        {
+            // Ignora si el entorno no soporta JS o el layout se desmontó.
+        }
+        //FIN SPEC-009
     }
 
-    private void HandleCartChanged() => _ = InvokeAsync(StateHasChanged);
+    //INI SPEC-005
+    private int _previousUnits;
+    private bool _isCartPulsing;
+    private bool _isDisposed;
+    //INI SPEC-006
+    private CancellationTokenSource? _pulseCts;
+    //FIN SPEC-006
+    //INI SPEC-009
+    private string _lastBasePath = string.Empty;
+    private IJSObjectReference? _scrollModule;
+    //FIN SPEC-009
+
+    private async void HandleCartChanged()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        try
+        {
+            var currentUnits = CartState.TotalUnits;
+            if (currentUnits > _previousUnits)
+            {
+                //INI SPEC-006: Cancela pulsos previos para evitar que un delay anterior apague la animación vigente.
+                _pulseCts?.Cancel();
+                _pulseCts?.Dispose();
+                _pulseCts = new CancellationTokenSource();
+                var pulseToken = _pulseCts.Token;
+
+                _previousUnits = currentUnits;
+                _isCartPulsing = true;
+                await InvokeAsync(StateHasChanged);
+
+                try
+                {
+                    await Task.Delay(450, pulseToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+
+                if (_isDisposed || pulseToken.IsCancellationRequested)
+                {
+                    return;
+                }
+                _isCartPulsing = false;
+                //FIN SPEC-006
+            }
+            else
+            {
+                _previousUnits = currentUnits;
+            }
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (ObjectDisposedException)
+        {
+            // Layout desmontado.
+        }
+    }
+    //FIN SPEC-005
 
     private void HandleCartClick() => CartState.RequestOpenCart();
 
-    private bool IsProductsRoute()
+    //INI SPEC-009
+    private async void HandleLocationChanged(object? sender, LocationChangedEventArgs args)
     {
-        var relativePath = Navigation.ToBaseRelativePath(Navigation.Uri);
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        try
+        {
+            var currentPath = GetNormalizedPath(args.Location);
+            if (!string.Equals(_lastBasePath, currentPath, StringComparison.OrdinalIgnoreCase))
+            {
+                _lastBasePath = currentPath;
+
+                if (!args.Location.Contains('#')
+                    && !args.Location.Contains("destacado=", StringComparison.OrdinalIgnoreCase)
+                    && _scrollModule is not null
+                    && !_isDisposed)
+                {
+                    await _scrollModule.InvokeVoidAsync("resetWindowScroll");
+                }
+            }
+
+            if (!_isDisposed)
+            {
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or ObjectDisposedException)
+        {
+            // Ignora errores de interop si el circuito ya fue liberado.
+        }
+    }
+
+    private string GetNormalizedPath(string uri)
+    {
+        var relativePath = Navigation.ToBaseRelativePath(uri);
         var queryOrHashIndex = relativePath.IndexOfAny(['?', '#']);
         if (queryOrHashIndex >= 0)
         {
             relativePath = relativePath[..queryOrHashIndex];
         }
 
-        return string.Equals(relativePath.Trim('/'), "productos", StringComparison.OrdinalIgnoreCase);
+        return relativePath.Trim('/');
     }
 
-    public void Dispose()
+    private bool IsProductsRoute()
+        => string.Equals(GetNormalizedPath(Navigation.Uri), "productos", StringComparison.OrdinalIgnoreCase);
+
+    public async ValueTask DisposeAsync()
     {
+        //INI SPEC-005
+        _isDisposed = true;
+        //FIN SPEC-005
+        //INI SPEC-006
+        _pulseCts?.Cancel();
+        _pulseCts?.Dispose();
+        //FIN SPEC-006
         CartState.OnChange -= HandleCartChanged;
+        Navigation.LocationChanged -= HandleLocationChanged;
+
+        if (_scrollModule is not null)
+        {
+            try
+            {
+                await _scrollModule.InvokeVoidAsync("disposeHeaderScroll");
+                await _scrollModule.DisposeAsync();
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or ObjectDisposedException)
+            {
+                // Circuito ya liberado.
+            }
+
+            _scrollModule = null;
+        }
     }
+    //FIN SPEC-009
     //FIN SPEC-003
 }
 <!-- FIN SPEC-001 -->

@@ -41,7 +41,9 @@ public static class WhatsAppQuoteBuilder
         var normalizedForm = (form ?? new CheckoutForm()).Normalize();
         errors.AddRange(normalizedForm.Validate());
 
-        var destinationDigits = ExtractDigits(config.WhatsAppNumber);
+        //INI SPEC-006
+        var destinationDigits = SiteConfig.ExtractDigits(config.WhatsAppNumber);
+        //FIN SPEC-006
         if (string.IsNullOrEmpty(destinationDigits))
         {
             errors.Add("El número de WhatsApp de destino no es válido.");
@@ -53,7 +55,9 @@ public static class WhatsAppQuoteBuilder
         }
 
         var brandName = string.IsNullOrWhiteSpace(config.BrandName)
-            ? "Musgo Vivo"
+            //INI SPEC-009
+            ? SiteConfig.DefaultBrandName
+            //FIN SPEC-009
             : config.BrandName.Trim();
 
         long totalClp = 0;
@@ -120,23 +124,7 @@ public static class WhatsAppQuoteBuilder
         return lines;
     }
 
-    private static string ExtractDigits(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return string.Empty;
-        }
-
-        var builder = new StringBuilder(value.Length);
-        foreach (var ch in value)
-        {
-            if (char.IsDigit(ch))
-            {
-                builder.Append(ch);
-            }
-        }
-
-        return builder.ToString();
-    }
+    //INI SPEC-006: ExtractDigits unificado en SiteConfig.ExtractDigits.
+    //FIN SPEC-006
 }
 //FIN SPEC-001

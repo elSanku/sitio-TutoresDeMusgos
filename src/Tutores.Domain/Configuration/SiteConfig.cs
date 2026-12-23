@@ -3,10 +3,18 @@ namespace Tutores.Domain.Configuration;
 
 public sealed record SiteConfig
 {
-    public string BrandName { get; init; } = "Musgo Vivo";
-    public string WhatsAppNumber { get; init; } = "56900000000";
-    public string InstagramHandle { get; init; } = "@musgovivo.cl";
-    public string SiteBaseUrl { get; init; } = "https://musgovivo.netlify.app";
+    //INI SPEC-009
+    public const string DefaultBrandName = "El Wn de los Tutores";
+    public const string DefaultWhatsAppNumber = "56900000000";
+    public const string DefaultInstagramHandle = "@elwndelostutores";
+    public const string DefaultInstagramUser = "elwndelostutores";
+    public const string DefaultSiteBaseUrl = "https://elwndelostutores.cl";
+
+    public string BrandName { get; init; } = DefaultBrandName;
+    public string WhatsAppNumber { get; init; } = DefaultWhatsAppNumber;
+    public string InstagramHandle { get; init; } = DefaultInstagramHandle;
+    public string SiteBaseUrl { get; init; } = DefaultSiteBaseUrl;
+    //FIN SPEC-009
     //INI SPEC-004
 
     public string GetInstagramUrl()
@@ -14,7 +22,9 @@ public sealed record SiteConfig
         var handle = (InstagramHandle ?? string.Empty).Trim().TrimStart('@').Trim();
         if (string.IsNullOrEmpty(handle))
         {
-            handle = "musgovivo.cl";
+            //INI SPEC-009
+            handle = DefaultInstagramUser;
+            //FIN SPEC-009
         }
 
         return $"https://www.instagram.com/{handle}/";
@@ -23,7 +33,9 @@ public sealed record SiteConfig
     public string GetDirectWhatsAppUrl() =>
         $"https://wa.me/{ExtractDigits(WhatsAppNumber)}";
 
-    internal static string ExtractDigits(string? value)
+    //INI SPEC-006
+    public static string ExtractDigits(string? value)
+    //FIN SPEC-006
     {
         if (string.IsNullOrWhiteSpace(value))
         {

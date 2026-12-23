@@ -2,11 +2,38 @@
 @page "/"
 @implements IAsyncDisposable
 @using Tutores.Domain.Entities
+<!-- INI SPEC-007 -->
+@using Tutores.Domain.Configuration
+@using Tutores.Domain.Seo
+<!-- FIN SPEC-007 -->
 @using Tutores.Web.Components.Home
 @using Tutores.Web.Services
 @inject CatalogService CatalogService
+<!-- INI SPEC-005 -->
+@inject IJSRuntime JSRuntime
+<!-- FIN SPEC-005 -->
+<!-- INI SPEC-007 -->
+@inject SiteConfig Config
 
-<PageTitle>Musgo Vivo | Tutores de Musgo Sphagnum en Santiago</PageTitle>
+<PageTitle>@Config.BrandName | Tutores de Musgo Sphagnum en Santiago</PageTitle>
+<HeadContent>
+    <meta name="description" content="Tutores verticales autoportantes de musgo Sphagnum en Santiago, Chile. Malla rígida sin fierro interno ni pudrición, con tramo de anclaje directo en maceta." />
+    <link rel="canonical" href="@SeoStructuredDataBuilder.BuildCanonicalUrl(Config, "/")" />
+    <meta property="og:title" content="@Config.BrandName | Tutores de Musgo Sphagnum en Santiago" />
+    <meta property="og:description" content="Tutores verticales autoportantes de musgo Sphagnum en Santiago, Chile. Malla rígida sin fierro interno ni pudrición, con tramo de anclaje directo en maceta." />
+    <meta property="og:url" content="@SeoStructuredDataBuilder.BuildCanonicalUrl(Config, "/")" />
+    <meta name="twitter:title" content="@Config.BrandName | Tutores de Musgo Sphagnum en Santiago" />
+    <meta name="twitter:description" content="Tutores verticales autoportantes de musgo Sphagnum en Santiago, Chile. Malla rígida sin fierro interno ni pudrición." />
+    <script type="application/ld+json">@((MarkupString)SeoStructuredDataBuilder.BuildLocalBusinessJsonLd(Config))</script>
+    <!-- INI SPEC-008 -->
+    <script type="application/ld+json">@((MarkupString)SeoStructuredDataBuilder.BuildFaqJsonLd(FaqCatalog.DefaultItems))</script>
+    <!-- FIN SPEC-008 -->
+</HeadContent>
+<!-- FIN SPEC-007 -->
+
+<!-- INI SPEC-005 -->
+<div class="scroll-progress-bar" aria-hidden="true"></div>
+<!-- FIN SPEC-005 -->
 
 <HeroSection />
 <AnatomyComparisonSection />
@@ -14,12 +41,27 @@
 <HeightPreviewSection IsLoading="_isLoading"
                       LoadErrorMessage="@_loadErrorMessage"
                       Tutors="_tutors" />
+<!-- INI SPEC-008 -->
+<TutorRecommenderSection IsLoading="_isLoading"
+                         Products="_allProducts" />
+<GrowthTimelineSection />
+<FaqSection />
+<!-- FIN SPEC-008 -->
 
 @code {
     private readonly CancellationTokenSource _cts = new();
     private bool _isLoading = true;
     private string? _loadErrorMessage;
     private IReadOnlyList<Product> _tutors = [];
+    //INI SPEC-008
+    private IReadOnlyList<Product> _allProducts = [];
+    //FIN SPEC-008
+    //INI SPEC-005
+    private IJSObjectReference? _scrollModule;
+    //FIN SPEC-005
+    //INI SPEC-009
+    private bool _catalogRevealSynced;
+    //FIN SPEC-009
 
     protected override async Task OnInitializedAsync()
     {
@@ -28,11 +70,17 @@
             var result = await CatalogService.GetCatalogAsync(_cts.Token);
             if (result.IsSuccess)
             {
+                //INI SPEC-008
+                _allProducts = result.Products;
+                //FIN SPEC-008
                 _tutors = CatalogQueries.GetIndividualTutorsByHeight(result.Products);
                 _loadErrorMessage = null;
             }
             else
             {
+                //INI SPEC-008
+                _allProducts = [];
+                //FIN SPEC-008
                 _tutors = [];
                 _loadErrorMessage = result.ErrorMessage;
             }
@@ -47,11 +95,52 @@
         }
     }
 
-    public ValueTask DisposeAsync()
+    //INI SPEC-005
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        //INI SPEC-009
+        var shouldSyncCatalogReveal = !_isLoading && !_catalogRevealSynced;
+        if (!firstRender && !shouldSyncCatalogReveal)
+        {
+            return;
+        }
+
+        if (shouldSyncCatalogReveal)
+        {
+            _catalogRevealSynced = true;
+        }
+        //FIN SPEC-009
+
+        try
+        {
+            _scrollModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/scrollEffects.js");
+            await _scrollModule.InvokeVoidAsync("observeRevealElements");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or ObjectDisposedException)
+        {
+            // Ignora si el entorno no soporta JS o el componente se desmontó.
+        }
+    }
+    //FIN SPEC-005
+
+    public async ValueTask DisposeAsync()
     {
         _cts.Cancel();
         _cts.Dispose();
-        return ValueTask.CompletedTask;
+        //INI SPEC-005
+        if (_scrollModule is not null)
+        {
+            try
+            {
+                await _scrollModule.InvokeVoidAsync("disposeRevealObserver");
+                await _scrollModule.DisposeAsync();
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or ObjectDisposedException)
+            {
+                // Circuito ya liberado.
+            }
+        }
+        //FIN SPEC-005
     }
 }
 <!-- FIN SPEC-002 -->

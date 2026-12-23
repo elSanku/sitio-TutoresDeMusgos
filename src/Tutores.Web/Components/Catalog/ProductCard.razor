@@ -43,7 +43,8 @@
                         @onclick="DecrementQuantity">-</button>
 
                 <label class="sr-only" for="@QuantityInputId">Cantidad de @Product.Name</label>
-                <input id="@QuantityInputId"
+                <input @key="_inputSyncVersion"
+                       id="@QuantityInputId"
                        class="qty-input"
                        type="number"
                        min="1"
@@ -75,6 +76,9 @@
     private int _quantity = 1;
     private string _quantityText = "1";
     private string? _lastProductId;
+    //INI SPEC-006
+    private int _inputSyncVersion;
+    //FIN SPEC-006
 
     [Parameter, EditorRequired]
     public Product Product { get; set; } = default!;
@@ -114,8 +118,10 @@
         }
         else
         {
-            _quantityText = string.Empty;
+            //INI SPEC-006: Incrementa la clave para resincronizar el DOM si el texto ingresado no es numérico.
+            _inputSyncVersion++;
             _quantityText = _quantity.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            //FIN SPEC-006
         }
     }
 

@@ -84,7 +84,14 @@ public sealed record ContactForm
         return new ContactValidationResult(
             NameError: ValidateName(normalized.Name),
             EmailError: ValidateEmail(normalized.Email),
-            PhoneError: ValidatePhone(normalized.Phone),
+            //INI SPEC-009
+            PhoneError: PhoneValidator.Validate(
+                normalized.Phone,
+                "El teléfono es obligatorio.",
+                MaxPhoneLength,
+                MinPhoneDigits,
+                MaxPhoneDigits),
+            //FIN SPEC-009
             SubjectError: ValidateSubject(normalized.Subject),
             MessageError: ValidateMessage(normalized.Message));
     }
@@ -159,42 +166,8 @@ public sealed record ContactForm
         return tldLength >= 2;
     }
 
-    private static string? ValidatePhone(string phone)
-    {
-        if (string.IsNullOrEmpty(phone))
-        {
-            return "El teléfono es obligatorio.";
-        }
-
-        if (phone.Length > MaxPhoneLength)
-        {
-            return $"El teléfono no puede superar los {MaxPhoneLength} caracteres.";
-        }
-
-        var digits = 0;
-        foreach (var ch in phone)
-        {
-            if (char.IsDigit(ch))
-            {
-                digits++;
-                continue;
-            }
-
-            if (ch is '+' or ' ' or '-' or '(' or ')')
-            {
-                continue;
-            }
-
-            return "El teléfono contiene caracteres no válidos. Usa solo números, +, espacios, guiones o paréntesis.";
-        }
-
-        if (digits < MinPhoneDigits || digits > MaxPhoneDigits)
-        {
-            return $"El teléfono debe tener entre {MinPhoneDigits} y {MaxPhoneDigits} dígitos.";
-        }
-
-        return null;
-    }
+    //INI SPEC-009: Validación telefónica unificada en PhoneValidator.
+    //FIN SPEC-009
 
     private static string? ValidateSubject(string subject) =>
         ContactSubjects.IsValid(subject)

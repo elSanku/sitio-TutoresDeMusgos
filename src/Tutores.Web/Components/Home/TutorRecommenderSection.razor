@@ -1,0 +1,176 @@
+<!-- INI SPEC-008 -->
+@using Tutores.Domain.Entities
+@using Tutores.Domain.Formatting
+@using Tutores.Domain.Recommendations
+@using Tutores.Web.Services
+@inject CartStateService CartState
+@inject CatalogService CatalogService
+
+<section class="recommender-section" aria-labelledby="recomendador-titulo" data-reveal>
+    <div class="recommender-grid">
+        <div class="recommender-controls">
+            <p class="section-eyebrow">Selector interactivo</p>
+            <h2 id="recomendador-titulo" class="section-title">¿Qué tutor necesita tu planta?</h2>
+            <p class="recommender-lead">
+                Elige la especie y la altura aproximada de tu trepadora para ver qué medida o pack se adapta mejor a su etapa actual.
+            </p>
+
+            <div class="recommender-group" role="group" aria-labelledby="specie-label">
+                <p id="specie-label" class="recommender-label">1. Especie de trepadora</p>
+                <div class="recommender-options">
+                    @foreach (var option in TutorRecommender.SpeciesOptions)
+                    {
+                        <button type="button"
+                                class="filter-btn"
+                                aria-pressed="@(_selectedSpecies == option.Species ? "true" : "false")"
+                                @onclick="() => SelectSpecies(option.Species)">
+                            @option.Label
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div class="recommender-group" role="group" aria-labelledby="height-label">
+                <p id="height-label" class="recommender-label">2. Altura actual de tu planta</p>
+                <div class="recommender-options">
+                    @foreach (var option in TutorRecommender.HeightOptions)
+                    {
+                        <button type="button"
+                                class="filter-btn"
+                                aria-pressed="@(_selectedHeight == option.Range ? "true" : "false")"
+                                @onclick="() => SelectHeight(option.Range)">
+                            @option.Label
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="recommender-result-panel">
+            @if (IsLoading)
+            {
+                <div class="recommender-state" aria-busy="true">
+                    <p>Calculando recomendación desde el catálogo...</p>
+                </div>
+            }
+            else if (Recommendation is { } rec)
+            {
+                <article class="recommender-card">
+                    <div class="recommender-card-head">
+                        <img class="recommender-thumb"
+                             src="@rec.Product.Image"
+                             alt="@rec.Product.Alt"
+                             width="120"
+                             height="160"
+                             loading="lazy"
+                             decoding="async" />
+                        <div>
+                            <p class="recommender-badge">Medida recomendada</p>
+                            <h3 class="recommender-product-name">@rec.Product.Name</h3>
+                            <p class="recommender-product-dims">@rec.Product.HeightCm cm · Ø @rec.Product.DiameterCm cm · Malla @rec.Product.MeshApertureMm mm</p>
+                            <p class="recommender-product-price">@ClpFormatter.Format(rec.Product.PriceClp)</p>
+                        </div>
+                    </div>
+
+                    <p class="recommender-reason">@rec.Reason</p>
+                    <p class="recommender-tip"><strong>Consejo de instalación:</strong> @rec.Tip</p>
+
+                    <div class="recommender-actions">
+                        <button type="button"
+                                class="btn-primary recommender-add-btn"
+                                disabled="@_isAdding"
+                                @onclick="() => AddRecommendedAsync(rec.Product)">
+                            @(_isAdding ? "Agregando..." : "Agregar a cotización")
+                        </button>
+                        <a class="recommender-detail-link" href="/productos?destacado=@Uri.EscapeDataString(rec.Product.Slug)">
+                            Ver ficha técnica
+                        </a>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(_feedbackMessage))
+                    {
+                        <div class="recommender-feedback" role="status" aria-live="polite">
+                            <span>@_feedbackMessage</span>
+                            <a href="/productos" class="recommender-cart-link">Ir a cotizar (@CartState.TotalUnits)</a>
+                        </div>
+                    }
+                </article>
+            }
+            else
+            {
+                <div class="recommender-state">
+                    <p>Revisa todas las medidas disponibles directamente en el catálogo.</p>
+                    <a href="/productos" class="btn-primary">Ir al catálogo</a>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter]
+    public bool IsLoading { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<Product> Products { get; set; } = [];
+
+    private PlantSpecies _selectedSpecies = PlantSpecies.Monstera;
+    private PlantHeightRange _selectedHeight = PlantHeightRange.From40To75Cm;
+    private bool _isAdding;
+    private string? _feedbackMessage;
+
+    private TutorRecommendation? Recommendation =>
+        TutorRecommender.Recommend(_selectedSpecies, _selectedHeight, Products);
+
+    private void SelectSpecies(PlantSpecies species)
+    {
+        _selectedSpecies = species;
+        _feedbackMessage = null;
+    }
+
+    private void SelectHeight(PlantHeightRange heightRange)
+    {
+        _selectedHeight = heightRange;
+        _feedbackMessage = null;
+    }
+
+    private async Task AddRecommendedAsync(Product product)
+    {
+        if (_isAdding)
+        {
+            return;
+        }
+
+        _isAdding = true;
+        try
+        {
+            if (!CartState.IsLoaded)
+            {
+                await CartState.EnsureInitializedAsync(CatalogService);
+            }
+
+            //INI SPEC-009
+            var existingQuantity = CartState.Cart.Items
+                .FirstOrDefault(i => string.Equals(i.ProductId, product.Id, StringComparison.OrdinalIgnoreCase))
+                ?.Quantity ?? 0;
+
+            var result = await CartState.AddItemAsync(product.Id, 1);
+            if (result.IsSuccess)
+            {
+                _feedbackMessage = existingQuantity >= Cart.MaxQuantityPerItem
+                    ? $"Ya alcanzaste el máximo de {Cart.MaxQuantityPerItem} unidades para {product.Name}."
+                    : $"Se agregó {product.Name} a tu cotización.";
+            }
+            else
+            {
+                _feedbackMessage = result.ErrorMessage ?? "No pudimos agregar este producto.";
+            }
+            //FIN SPEC-009
+        }
+        finally
+        {
+            _isAdding = false;
+        }
+    }
+}
+<!-- FIN SPEC-008 -->

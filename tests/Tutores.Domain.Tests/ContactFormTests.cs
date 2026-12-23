@@ -214,8 +214,11 @@ public class ContactFormTests
     [InlineData("  @musgovivo.cl  ", "https://www.instagram.com/musgovivo.cl/")]
     [InlineData("musgovivo.cl", "https://www.instagram.com/musgovivo.cl/")]
     [InlineData("@@vivero.santiago", "https://www.instagram.com/vivero.santiago/")]
-    [InlineData("   ", "https://www.instagram.com/musgovivo.cl/")]
-    [InlineData("@", "https://www.instagram.com/musgovivo.cl/")]
+    //INI SPEC-009
+    [InlineData("@elwndelostutores", "https://www.instagram.com/elwndelostutores/")]
+    [InlineData("   ", "https://www.instagram.com/elwndelostutores/")]
+    [InlineData("@", "https://www.instagram.com/elwndelostutores/")]
+    //FIN SPEC-009
     [Trait("Requisito", "RF-5")]
     [Trait("Regla", "RN-05")]
     [Trait("Criterio", "CA-14")]
